@@ -1,0 +1,14 @@
+.git
+.venv
+__pycache__
+**/__pycache__
+data
+paper
+paper_data
+docs
+tests
+results/*
+!results/selection_67
+config
+secret
+*.log

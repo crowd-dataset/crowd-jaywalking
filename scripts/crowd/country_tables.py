@@ -35,6 +35,14 @@ ORDER = ["Bangladesh", "Vietnam", "France", "Denmark", "Sweden", "South Korea", 
          "Brazil", "Indonesia", "Poland", "South Africa", "Thailand", "Türkiye", "United States"]
 TABLE_ORDER = ["China", "Japan", "Bangladesh", "France", "Sweden", "Denmark", "South Korea", "Vietnam", "India",
                "Brazil", "Indonesia", "Poland", "South Africa", "Thailand", "Türkiye", "United States"]
+
+
+def ordered(countries, order: list[str]) -> list[str]:
+    """The countries in the given order, any others after them in alphabetical order."""
+    present = set(countries)
+    return [c for c in order if c in present] + sorted(present.difference(order))
+
+
 MIN_COMPARED = 20
 SEED = 20261116
 COUNTS = ("hours", "detected", "rejected", "compliant", "jaywalking", "uncertain")
@@ -119,7 +127,7 @@ def summarise(data: dict) -> dict[str, dict]:
         by_country[segment["country"]].append(segment)
     rng = np.random.default_rng(SEED)
     summary = {}
-    for country in [c for c in ORDER if c in by_country]:
+    for country in ordered(by_country, ORDER):
         segments = by_country[country]
         totals = {k: sum(s[k] for s in segments) for k in COUNTS}
         rate, low, high = bootstrap_rate(rng, segments, "jaywalking")
@@ -139,7 +147,7 @@ def write_tables(data: dict, summary: dict[str, dict], output_dir: Path) -> None
         writer = csv.writer(handle)
         writer.writerow(["country", "segments", "hours", "crossings_detected", "at_zebra_or_light", "rejected_by_vlm",
                          "crossings_without_zebra_or_light", "jaywalking_per_hour"])
-        for c in [c for c in TABLE_ORDER if c in summary]:
+        for c in ordered(summary, TABLE_ORDER):
             s = summary[c]
             writer.writerow([c, s["segments"], f"{s['hours']:.3f}", s["detected"], s["compliant"], s["rejected"],
                              s["jaywalking"], f"{s['jaywalking'] / s['hours']:.2f}"])

@@ -546,6 +546,10 @@ class CrowdAnalysisRunner:
                 "tracking_model_sha256",
                 "tracker_config_sha256",
             )
+            if previous.get("config_fingerprint") == self.config.fingerprint(
+                prompt_version, previous.get("file_server_aliases")
+            ):   # made before crowd_ftp_aliases became result-neutral
+                previous["config_fingerprint"] = manifest["config_fingerprint"]
             if any(previous.get(key) != manifest.get(key) for key in provenance_keys):
                 raise RuntimeError(
                     "The CROWD results directory belongs to different source, model, "

@@ -1,9 +1,11 @@
 """Tests for the CROWD style configuration file workflow."""
 
+import hashlib
+import json
 import unittest
 
 from config_helpers import load_config, project_root, template
-from scripts.core.config import ProjectConfig
+from scripts.core.config import RESULT_NEUTRAL_KEYS, ProjectConfig
 from scripts.core.method import METHOD_SETTINGS
 
 
@@ -79,6 +81,19 @@ class ProjectConfigTests(unittest.TestCase):
         # Choosing which footage to process does not change a result, so it keeps the fingerprint.
         base = load_config(self.template).fingerprint("v")
         self.assertEqual(load_config(dict(self.template, crowd_vehicle_types=[0, 4])).fingerprint("v"), base)
+
+    def test_ftp_aliases_keep_the_fingerprint(self) -> None:
+        # Where a video is downloaded from does not change a result.
+        old = dict(self.template, crowd_ftp_aliases=["tue4", "tue5"])
+        new = dict(self.template, crowd_ftp_aliases=["tue4", "tue5", "tue3", "tue2", "tuecoco"])
+        self.assertEqual(load_config(new).fingerprint("v"), load_config(old).fingerprint("v"))
+        # A results folder made while the aliases were still in the hash is recognised.
+        hashed = {key: value for key, value in load_config(old).raw.items() if key not in RESULT_NEUTRAL_KEYS}
+        hashed["crowd_ftp_aliases"] = ["tue4", "tue5"]
+        before = hashlib.sha256(
+            json.dumps({"config": hashed, "prompt_version": "v"}, sort_keys=True, separators=(",", ":")).encode()
+        ).hexdigest()
+        self.assertEqual(load_config(new).fingerprint("v", ["tue4", "tue5"]), before)
 
     def test_crowd_precomputed_track_settings(self) -> None:
         with project_root(self.template) as root:

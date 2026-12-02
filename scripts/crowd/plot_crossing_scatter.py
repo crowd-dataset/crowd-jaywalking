@@ -129,6 +129,8 @@ def main() -> None:
     parser.add_argument("--output", type=Path, default=Path("crossings_scatter.png"))
     parser.add_argument("--per-hour", action="store_true", help="divide both axes by the hours of footage")
     parser.add_argument("--html", action="store_true", help="also write an interactive .html next to the PNG")
+    parser.add_argument("--label-only", nargs="*", help="name only these countries on the plot (the interactive "
+                        "version names every country on hover)")
     arguments = parser.parse_args()
     if bool(arguments.runs) == bool(arguments.table):
         parser.error("give either results folders or --table")
@@ -162,7 +164,12 @@ def main() -> None:
     axis.set_title(TITLE)
     axis.set_xlim(left=-0.03 * max(every_x + [1e-9]), right=1.2 * max(every_x + [1e-9]))
     axis.set_ylim(bottom=0)
-    positions = place_labels(figure, axis, labels, x, y, every_x, y + [v[1] for v in other.values()])
+    shown = [i for i, c in enumerate(names) if arguments.label_only is None or c in arguments.label_only]
+    placed = place_labels(figure, axis, [labels[i] for i in shown], [x[i] for i in shown], [y[i] for i in shown],
+                          every_x, y + [v[1] for v in other.values()])
+    positions = ["top center"] * len(names)
+    for i, position in zip(shown, placed):
+        positions[i] = position
     axis.grid(alpha=0.3, zorder=0)
     axis.spines[["top", "right"]].set_visible(False)
     if other:
@@ -190,11 +197,12 @@ def main() -> None:
                 hovertemplate="%{text}<br>jaywalking %{x}<br>total %{y}<extra>" + arguments.compare_label + "</extra>",
             ))
         page.add_trace(go.Scatter(
-            x=[round(v, digits) for v in x], y=[round(v, digits) for v in y], text=labels, name=arguments.label,
+            x=[round(v, digits) for v in x], y=[round(v, digits) for v in y], name=arguments.label,
+            text=[labels[i] if i in shown else "" for i in range(len(names))], customdata=labels,
             mode="markers+text", textposition=positions,
             marker={"size": 12, "color": COLOUR},
             showlegend=bool(other),
-            hovertemplate="%{text}<br>jaywalking %{x}<br>total %{y}<extra>" + arguments.label + "</extra>",
+            hovertemplate="%{customdata}<br>jaywalking %{x}<br>total %{y}<extra>" + arguments.label + "</extra>",
         ))
         page.update_layout(title=TITLE, xaxis_title=x_title, yaxis_title=y_title, template="simple_white",
                            height=620, yaxis={"rangemode": "tozero"},

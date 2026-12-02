@@ -27,7 +27,7 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
-from scripts.crowd.country_tables import SEED, TABLE_ORDER, merge  # noqa: E402
+from scripts.crowd.country_tables import SEED, TABLE_ORDER, merge, ordered  # noqa: E402
 
 REPS = 4000
 # (column, numerator field, denominator field, scale)
@@ -68,7 +68,7 @@ def main() -> None:
             continue
         segments.append({**segment, "pedestrians": float(row["pedestrians"]),
                          "pedestrian_hours": float(row["pedestrian_hours"]), "candidates": float(row["candidates"])})
-    countries = [c for c in TABLE_ORDER if any(s["country"] == c for s in segments)]
+    countries = ordered({s["country"] for s in segments}, TABLE_ORDER)
     countries += sorted({s["country"] for s in segments} - set(countries))
 
     rng = np.random.default_rng(SEED)

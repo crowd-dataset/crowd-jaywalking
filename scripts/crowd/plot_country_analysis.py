@@ -57,7 +57,8 @@ def plot_rates(rows: list[dict[str, str]], output: Path, html: bool) -> None:
     high = [float(r["per_hour_high"]) for r in rows]
     shares = {key: [100 * float(r[key]) / float(r["crossings_detected"]) for r in rows] for key, _, _ in SHARES}
 
-    figure, (left, right) = plt.subplots(1, 2, figsize=(12, 4.6), constrained_layout=True,
+    # taller with more countries, about a quarter of an inch per country
+    figure, (left, right) = plt.subplots(1, 2, figsize=(12, max(4.6, 0.26 * len(rows) + 1.4)), constrained_layout=True,
                                          gridspec_kw={"width_ratios": [1, 1.2]})
     y = range(len(rows))
     left.errorbar(rate, y, xerr=[[r - lo for r, lo in zip(rate, low)], [hi - r for r, hi in zip(rate, high)]],
@@ -85,7 +86,8 @@ def plot_rates(rows: list[dict[str, str]], output: Path, html: bool) -> None:
     right.set_xlim(0, 100)
     right.set_xlabel("Share of the crossings stage 1 detected (%)")
     right.set_title("What the detected crossings were", loc="left")
-    right.legend(frameon=False, loc="upper center", bbox_to_anchor=(0.5, -0.16), ncol=3, fontsize=9)
+    handles, labels = right.get_legend_handles_labels()
+    figure.legend(handles, labels, frameon=False, loc="outside lower center", ncol=3, fontsize=9)
     for axis in (left, right):
         axis.spines[["top", "right"]].set_visible(False)
     output.parent.mkdir(parents=True, exist_ok=True)
@@ -118,7 +120,7 @@ def plot_rates(rows: list[dict[str, str]], output: Path, html: bool) -> None:
         page.update_xaxes(type="log", tickvals=ticks, ticktext=[f"{t:g}" for t in ticks],
                           title_text="Crossings without a marking per hour (log scale)", row=1, col=1)
         page.update_xaxes(range=[0, 100], title_text="Share of the crossings stage 1 detected (%)", row=1, col=2)
-        page.update_layout(barmode="stack", template="simple_white", height=520,
+        page.update_layout(barmode="stack", template="simple_white", height=max(520, 22 * len(rows) + 140),
                            legend=dict(orientation="h", y=-0.2, x=0.5, xanchor="center", traceorder="normal"))
         target = output.with_suffix(".html")
         page.write_html(target, include_plotlyjs=True)
@@ -131,7 +133,8 @@ def plot_movement(rows: list[dict[str, str]], output: Path, html: bool) -> None:
     by_key = {(r["country"], r["group"]): r for r in rows}
     y = list(range(len(order)))[::-1]
 
-    figure, axes = plt.subplots(1, 4, figsize=(14, 4.4), sharey=True, constrained_layout=True)
+    figure, axes = plt.subplots(1, 4, figsize=(14, max(4.4, 0.32 * len(order) + 1.4)), sharey=True,
+                                constrained_layout=True)
     for axis, (mid, low, high, title) in zip(axes, MEASURES):
         for (group, label, colour), shift in zip(GROUPS, (0.15, -0.15)):
             values = [by_key[(c, group)] for c in order]
@@ -174,7 +177,7 @@ def plot_movement(rows: list[dict[str, str]], output: Path, html: bool) -> None:
                                   "%{customdata[2]:.2f}<br>%{customdata[0]} people<extra>" + title + "</extra>",
                 ), row=1, col=column)
         page.update_yaxes(autorange="reversed")
-        page.update_layout(template="simple_white", height=480, scattermode="group",
+        page.update_layout(template="simple_white", height=max(480, 26 * len(order) + 140), scattermode="group",
                            title="How people cross without a marking and at one, per country (95% intervals)",
                            legend=dict(orientation="h", y=-0.15, x=0.5, xanchor="center"))
         target = output.with_suffix(".html")

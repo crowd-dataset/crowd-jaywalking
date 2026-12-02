@@ -132,6 +132,7 @@ RESULT_NEUTRAL_KEYS = (
     "crowd_download_dir",
     "crowd_bbox_dirs",
     "crowd_bbox_download_dir",
+    "crowd_ftp_aliases",   # where a video is downloaded from does not change its results
     "crowd_delete_downloaded_base_videos",
     "crowd_keep_segment_videos",
     "vlm_cache_dir",
@@ -513,10 +514,15 @@ class ProjectConfig:
             raise ValueError("crowd_vehicle_types must be a non-empty list of codes such as [0], or null")
         return sorted(set(value))
 
-    def fingerprint(self, prompt_version: str) -> str:
+    def fingerprint(self, prompt_version: str, ftp_aliases: list[str] | None = None) -> str:
+        """Hash of the settings that change results. With ftp_aliases, the hash as it was made before
+        crowd_ftp_aliases became result-neutral (2026-12-02), for that alias list, so older results folders
+        can still be resumed."""
         effective_config = dict(self.raw)
         for key in RESULT_NEUTRAL_KEYS:
             effective_config.pop(key, None)
+        if ftp_aliases is not None:
+            effective_config["crowd_ftp_aliases"] = list(ftp_aliases)
         payload = {
             "config": effective_config,
             "prompt_version": prompt_version,

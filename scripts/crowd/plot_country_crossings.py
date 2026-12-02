@@ -16,6 +16,7 @@ plotted instead of a results folder. --html also writes an interactive version w
 from __future__ import annotations
 
 import argparse
+import textwrap
 import csv
 from collections import defaultdict
 from pathlib import Path
@@ -108,7 +109,8 @@ def per_hour(row: dict[str, float | str]) -> float:
 
 def plot(rows: list[dict[str, float | str]], output: Path) -> None:
     names = [str(r["country"]) for r in rows]
-    figure, (counts, rates) = plt.subplots(1, 2, figsize=(13, 5), constrained_layout=True)
+    # wider with more than seven countries, so their names stay apart
+    figure, (counts, rates) = plt.subplots(1, 2, figsize=(max(13, 1.95 * len(names)), 5), constrained_layout=True)
     width = 0.27
     positions = range(len(names))
     for axis, scale, title, label in (
@@ -119,7 +121,8 @@ def plot(rows: list[dict[str, float | str]], output: Path) -> None:
             values = [float(r[key]) * scale(r) for r in rows]
             bars = axis.bar([p + shift for p in positions], values, width, label=name, color=colour)
             axis.bar_label(bars, fmt="%g" if scale(rows[0]) == 1.0 else "%.2f", padding=2, fontsize=8)
-        axis.set_xticks(list(positions), [f"{n}\n{float(r['hours']):.1f} h" for n, r in zip(names, rows)])
+        axis.set_xticks(list(positions), [f"{textwrap.fill(n, 9, break_long_words=False)}\n{float(r['hours']):.1f} h"
+                                          for n, r in zip(names, rows)])
         axis.set_ylabel(label)
         axis.set_title(title)
         axis.spines[["top", "right"]].set_visible(False)

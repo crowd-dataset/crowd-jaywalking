@@ -347,6 +347,34 @@ Where scenes have no crossing infrastructure, more people cross without a markin
 * Nigeria and India have about as many scenes without crossing infrastructure as Pakistan (81–88) with about half its unmarked crossings; Venezuela, Indonesia, Iran and South Africa have many such scenes for few unmarked crossings. Türkiye, Algeria and Mexico are the exceptions the other way: many unmarked crossings (135–209) in few scenes without infrastructure (10–24).
 * Both counts come from the same marking check, and scenes are counted only where someone crossed, so part of the relation is built in. An audit of the same streets that does not depend on anyone crossing would separate them.
 
+#### Scenes with and without infrastructure
+
+If unmarked crossings were driven by something that raises crossing everywhere (culture, enforcement), they would rise with the scenes that have crossing infrastructure too. They do not: they follow the scenes without it and fall slightly with the scenes with it. The figures are drawn by `scripts/crowd/plot_infrastructure_trust.py`.
+
+[![Unmarked crossings against scenes with and without crossing infrastructure, 67 countries](docs/images/infrastructure_with_without.png)](https://htmlpreview.github.io/?https://github.com/crowd-dataset/crowd-jaywalking/blob/main/docs/images/infrastructure_with_without.html)
+
+[![The same without Gambia, Syria and Bangladesh](docs/images/infrastructure_with_without_zoom.png)](https://htmlpreview.github.io/?https://github.com/crowd-dataset/crowd-jaywalking/blob/main/docs/images/infrastructure_with_without_zoom.html)
+
+| | Scenes without infrastructure | Scenes with infrastructure |
+|---|---|---|
+| 67 countries | r = 0.95, ρ = 0.85 (p < 0.001) | r = −0.35 (p = 0.004), ρ = −0.40 (p < 0.001) |
+| Without Gambia, Syria, Bangladesh | r = 0.88, ρ = 0.83 (p < 0.001) | r = −0.39 (p = 0.002), ρ = −0.35 (p = 0.005) |
+
+Over the first 16 countries the negative correlation was not significant without Bangladesh (ρ = −0.48, p = 0.07); over 67 it is. The two counts add up to the scenes where someone crossed, so part of the negative correlation is built in.
+
+#### Does societal trust moderate it?
+
+Societal trust is the share of people saying "most people can be trusted" (World Values Survey, latest year per country, from [Our World in Data](https://ourworldindata.org/grapher/self-reported-trust-attitudes), in [`docs/trust_by_country.csv`](docs/trust_by_country.csv)); 63 of the 67 countries have it (not Cambodia, Gambia, Syria or the United Arab Emirates; 58 values are from 2020 or later). Countries are split at the median (26%), and a negative-binomial model of unmarked crossings with the hours of footage as exposure tests infrastructure, trust and their interaction.
+
+[![Missing infrastructure, societal trust and unmarked crossings, 63 countries](docs/images/infrastructure_trust.png)](https://htmlpreview.github.io/?https://github.com/crowd-dataset/crowd-jaywalking/blob/main/docs/images/infrastructure_trust.html)
+
+[![The same without Gambia, Syria and Bangladesh](docs/images/infrastructure_trust_zoom.png)](https://htmlpreview.github.io/?https://github.com/crowd-dataset/crowd-jaywalking/blob/main/docs/images/infrastructure_trust_zoom.html)
+
+* Infrastructure is the main driver (p < 0.001, also without Bangladesh): every 10 points more scenes without crossing infrastructure go with 1.47 times as many unmarked crossings per hour.
+* Trust neither adds to it (p = 0.78) nor moderates it (interaction p = 0.23); without Bangladesh, p = 0.83 and 0.24.
+* The straight-line slopes differ (0.76 crossings/h per 10 points in the lower-trust half, 0.22 in the higher-trust half), but only because the higher-trust countries sit where infrastructure is good: in proportion, which is what the model compares, the effect is the same in both halves.
+* Algeria (11.7 per hour, from only 13 hours of footage), Myanmar and Mexico lie above the lines; Thailand, Indonesia and Iran below.
+
 ### How people move when they cross without a marking
 
 For each person who crossed, with or without a marking, the movement is measured from the boxes of their track. The camera moves and people are at different distances, so movement is measured in the image, in the person's own body height (the median height of their box) per second:
@@ -561,6 +589,7 @@ Edit `config` for paths and runs. When `default.config` gains settings, add them
 | Stages 1 to 3 on Spike (Run:ai) | `spike/run_queue.sh` (stages 1 and 2), `spike/law_queue.sh` (stage 3) | Run inside the image built from `spike/Dockerfile`, with the results on the project volume; several countries share one GPU (`WORKERS`), and a restarted job goes on where it stopped. `law_queue.sh` first fetches missing track files again (`spike/fetch_missing_tracks.py`) and redraws the evidence images (`rebuild_evidence.py`); `spike/split_missing.py` splits a country's unfinished segments over several workers |
 | Country tables | `uv run python scripts/crowd/country_tables.py summary_*.json --output-dir docs` | Merges the summaries (each segment once) into `crossings_by_country.csv`, `jaywalking_rates.csv`, `crossing_movement.csv` and `infrastructure_by_country.csv` |
 | Infrastructure figures | `uv run --with plotly python scripts/crowd/plot_infrastructure_scatter.py docs/infrastructure_by_country.csv --output docs/images/infrastructure_scatter.png --html` | Scenes without crossing infrastructure against unmarked crossings, one point per country; `--exclude Bangladesh` for the zoomed plot, `--label-only` names only the given countries |
+| Infrastructure and trust figures | `uv run --with plotly --with pandas --with statsmodels python scripts/crowd/plot_infrastructure_trust.py docs/infrastructure_by_country.csv docs/trust_by_country.csv --exclude Gambia Syria Bangladesh --output-dir docs/images` | Unmarked crossings against scenes with and without crossing infrastructure (`infrastructure_with_without`), and the negative-binomial test of infrastructure and societal trust (`infrastructure_trust`); `--exclude` gives the `_zoom` versions |
 | Jaywalking rates and movement figures | `uv run --with plotly python scripts/crowd/plot_country_analysis.py docs/jaywalking_rates.csv docs/crossing_movement.csv --output-dir docs/images --html` | The rate per country with 95% intervals and what the detected crossings were (`jaywalking_rate`), and the movement of people crossing without a marking and at one (`crossing_movement`); `--html` also writes interactive versions |
 | Keypoints of the people who crossed without a marking | `uv run python scripts/crowd/run_keypoints.py <results folder> [...] --output <folder>` | YOLO11 pose on crops around each `JAYWALKING` person's track; keypoints per frame and head and body measures per person (see [Keypoints](#keypoints-of-the-people-who-crossed-without-a-marking)) |
 | Clips to check by eye | `uv run python scripts/crowd/make_verification_clips.py <results folder>` | A random sample per country of crossings without zebra crossing or light, at one, and not confirmed, as clips with the person's box; `index.csv` links each to YouTube |
@@ -730,7 +759,7 @@ The first stage classifier alone, on the official JAAD test split (YOLO26x): tra
 │   ├── crowd/
 │   │   ├── crowd_source.py, crowd_analysis.py, crowd_tracks.py  # mapping, download, runs, precomputed tracks
 │   │   ├── run_crowd_analysis.py         # stages 1 and 2 on CROWD
-│   │   ├── select_country_sample.py, plot_country_crossings.py, plot_crossing_scatter.py, plot_country_analysis.py  # sample segments, bar, scatter, rate and movement plots
+│   │   ├── select_country_sample.py, plot_country_crossings.py, plot_crossing_scatter.py, plot_country_analysis.py, plot_infrastructure_scatter.py, plot_infrastructure_trust.py  # sample segments, bar, scatter, rate, movement, infrastructure and trust plots
 │   │   ├── summarise_runs.py, country_tables.py  # run summaries on each machine, merged into the country tables in docs
 │   │   ├── run_keypoints.py              # body keypoints and head/body measures of the people who crossed without a marking
 │   │   └── make_verification_clips.py, sync_segmentation.py     # clips to check by eye, share the surface labels

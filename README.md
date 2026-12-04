@@ -375,6 +375,21 @@ Societal trust is the share of people saying "most people can be trusted" (World
 * The straight-line slopes differ (0.76 crossings/h per 10 points in the lower-trust half, 0.22 in the higher-trust half), but only because the higher-trust countries sit where infrastructure is good: in proportion, which is what the model compares, the effect is the same in both halves.
 * Algeria (11.7 per hour, from only 13 hours of footage), Myanmar and Mexico lie above the lines; Thailand, Indonesia and Iran below.
 
+#### An independent street audit
+
+The marking check sees a scene only where someone crossed, so its share of scenes without infrastructure is partly built from the crossings it is compared with. The audit avoids this: per country, 50 segments are drawn by hours of footage and 3 random 10-second windows from each (150 windows per country, 10,050 in all, `scripts/crowd/sample_audit_windows.py`, seed 0), chosen without looking at any crossing. Qwen3.8-27B (4-bit) sees 5 frames of each window and fills in the street-audit form of [vlm-street-audit](https://github.com/Shaadalam9/vlm-street-audit) (crossing facility, reason to cross, footways, road type, lanes). A window is *without a crossing facility* when the audit codes no facility. 10,025 windows were answered (the frames of 25 could not be read). The model is negative binomial with the hours of footage as exposure; the tables are [`docs/audit_by_country.csv`](docs/audit_by_country.csv) and [`docs/audit_by_city.csv`](docs/audit_by_city.csv), the fitted values [`docs/audit_models.json`](docs/audit_models.json).
+
+| Level | Units | Unmarked crossings per 10 points more windows without a facility | Spearman ρ with the rate per hour |
+| --- | ---: | ---: | ---: |
+| Country | 67 | × 1.69 (p < 0.001) | 0.69 (p < 0.001) |
+| Country, with log GDP per capita, urban share and road deaths | 64 | × 1.36 (p < 0.001) | |
+| City (≥ 9 windows; GEE, cities grouped by country) | 166 in 67 countries | × 1.49 (p < 0.001) | 0.64 (p < 0.001) |
+| Segment, within country (country fixed effects) | 3,348 | × 0.93 all against none (p = 0.66) | |
+
+* The audit agrees with the marking check across countries (Spearman ρ = 0.83), so the relation above is not an artefact of counting scenes only where someone crossed.
+* It holds with the controls: of them only GDP (p < 0.001) and the urban share (p = 0.04) matter, road deaths do not (p = 0.23). The controls are in [`docs/country_controls.csv`](docs/country_controls.csv) (GDP per capita PPP and urban share from the World Bank via Our World in Data, road deaths from `mapping.csv`; Taiwan and Venezuela lack GDP, so 64 countries).
+* It holds between cities, also within the same countries, but not between segments of one country: 3 windows say little about one segment, and people cross where the street as a whole lacks crossings, not only where the camera saw none. The claim is about cities and countries.
+
 ### How people move when they cross without a marking
 
 For each person who crossed, with or without a marking, the movement is measured from the boxes of their track. The camera moves and people are at different distances, so movement is measured in the image, in the person's own body height (the median height of their box) per second:
@@ -590,6 +605,9 @@ Edit `config` for paths and runs. When `default.config` gains settings, add them
 | Country tables | `uv run python scripts/crowd/country_tables.py summary_*.json --output-dir docs` | Merges the summaries (each segment once) into `crossings_by_country.csv`, `jaywalking_rates.csv`, `crossing_movement.csv` and `infrastructure_by_country.csv` |
 | Infrastructure figures | `uv run --with plotly python scripts/crowd/plot_infrastructure_scatter.py docs/infrastructure_by_country.csv --output docs/images/infrastructure_scatter.png --html` | Scenes without crossing infrastructure against unmarked crossings, one point per country; `--exclude Bangladesh` for the zoomed plot, `--label-only` names only the given countries |
 | Infrastructure and trust figures | `uv run --with plotly --with pandas --with statsmodels python scripts/crowd/plot_infrastructure_trust.py docs/infrastructure_by_country.csv docs/trust_by_country.csv --exclude Gambia Syria Bangladesh --output-dir docs/images` | Unmarked crossings against scenes with and without crossing infrastructure (`infrastructure_with_without`), and the negative-binomial test of infrastructure and societal trust (`infrastructure_trust`); `--exclude` gives the `_zoom` versions |
+| Street audit on Spike | `spike/audit_queue.sh` with `STEP=frames` (`SHARD`, `SHARDS`, `FRAME_WORKERS`) and `STEP=vlm` | Frames of the windows from `sample_audit_windows.py` (`spike/audit_frames.py`, read over HTTP byte ranges; keep at most 8 readers on the CROWD file server), then the audit form per window with vLLM (`spike/audit_client.py`) |
+| Audit analysis | `uv run --with pandas --with statsmodels --with scipy python scripts/crowd/audit_analysis.py results/audit_windows.csv <answers folder> paper_data/stats/summary_*.json --controls docs/country_controls.csv --output-dir docs` | Segment, city and country models of unmarked crossings against the audit, with and without controls; writes `audit_by_country.csv`, `audit_by_city.csv` and `audit_models.json`. The controls come from `scripts/crowd/country_controls.py` |
+| Validation sample | `uv run python scripts/crowd/make_validation_sample.py ...` | 50 claims per continent (seed 0) as a page (`validation/index.html`) to label by hand, with Export CSV |
 | Jaywalking rates and movement figures | `uv run --with plotly python scripts/crowd/plot_country_analysis.py docs/jaywalking_rates.csv docs/crossing_movement.csv --output-dir docs/images --html` | The rate per country with 95% intervals and what the detected crossings were (`jaywalking_rate`), and the movement of people crossing without a marking and at one (`crossing_movement`); `--html` also writes interactive versions |
 | Keypoints of the people who crossed without a marking | `uv run python scripts/crowd/run_keypoints.py <results folder> [...] --output <folder>` | YOLO11 pose on crops around each `JAYWALKING` person's track; keypoints per frame and head and body measures per person (see [Keypoints](#keypoints-of-the-people-who-crossed-without-a-marking)) |
 | Clips to check by eye | `uv run python scripts/crowd/make_verification_clips.py <results folder>` | A random sample per country of crossings without zebra crossing or light, at one, and not confirmed, as clips with the person's box; `index.csv` links each to YouTube |
@@ -760,6 +778,8 @@ The first stage classifier alone, on the official JAAD test split (YOLO26x): tra
 │   │   ├── crowd_source.py, crowd_analysis.py, crowd_tracks.py  # mapping, download, runs, precomputed tracks
 │   │   ├── run_crowd_analysis.py         # stages 1 and 2 on CROWD
 │   │   ├── select_country_sample.py, plot_country_crossings.py, plot_crossing_scatter.py, plot_country_analysis.py, plot_infrastructure_scatter.py, plot_infrastructure_trust.py  # sample segments, bar, scatter, rate, movement, infrastructure and trust plots
+│   │   ├── sample_audit_windows.py, audit_analysis.py, country_controls.py  # street audit sample, its analysis, country controls
+│   │   ├── make_validation_sample.py     # claims to label by hand, per continent
 │   │   ├── summarise_runs.py, country_tables.py  # run summaries on each machine, merged into the country tables in docs
 │   │   ├── run_keypoints.py              # body keypoints and head/body measures of the people who crossed without a marking
 │   │   └── make_verification_clips.py, sync_segmentation.py     # clips to check by eye, share the surface labels
@@ -773,7 +793,7 @@ The first stage classifier alone, on the official JAAD test split (YOLO26x): tra
 │   ├── context/                  # earlier designs: VLM context benchmark and model comparison
 │   ├── evaluation/               # labelled video evaluation, its diagnosis, and run_one_video.py
 │   └── docs/make_readme_figures.py       # the figures in docs/images
-├── spike/                        # Run:ai (Spike) image and runners: Dockerfile, run_queue.sh, law_queue.sh, fetch_missing_tracks.py, split_missing.py, queue_*.txt
+├── spike/                        # Run:ai (Spike) image and runners: Dockerfile, run_queue.sh, law_queue.sh, fetch_missing_tracks.py, split_missing.py, queue_*.txt, audit_queue.sh, audit_frames.py, audit_client.py, evidence_queue.sh
 ├── tests/
 ├── tools/annotators/             # browser tools for manual labels
 ├── docs/images/                  # README figures

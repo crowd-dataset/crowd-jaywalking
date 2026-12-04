@@ -1,0 +1,33 @@
+{
+ "windows_answered": 10025,
+ "segment": {
+  "n": 3348,
+  "ratio_all_vs_none": 0.9296125932252007,
+  "p": 0.6573552904577928
+ },
+ "city": {
+  "n": 166,
+  "countries": 67,
+  "spearman": 0.6432644270134826,
+  "p_spearman": 9.167536408225422e-21,
+  "ratio_per_10_points": 1.4872001067861738,
+  "p": 6.565176126844474e-10
+ },
+ "country": {
+  "n": 67,
+  "spearman": 0.692356819970092,
+  "p_spearman": 8.594575458420463e-11,
+  "ratio_per_10_points": 1.6901814746265242,
+  "p": 1.1931282729600766e-29,
+  "controlled_n": 64,
+  "controlled_ratio_per_10_points": 1.3643005190516306,
+  "controlled_p": 4.748024928838004e-06,
+  "controls_p": {
+   "log_gdp": 1.5533450940509016e-05,
+   "urban_pct": 0.03941057101467662,
+   "traffic_mortality": 0.2328677198073582
+  },
+  "audit_vs_marking_check_spearman": 0.8257463904333571,
+  "audit_vs_marking_check_p": 8.113604975587689e-18
+ }
+}

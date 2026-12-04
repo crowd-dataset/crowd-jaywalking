@@ -97,7 +97,8 @@ def main() -> None:
                                           no_footway=("no_footway", "mean"), urban=("urban", "mean")).reset_index()
         crossings = segments.groupby(keys).agg(segments=("video_key", "size"), hours=("hours", "sum"),
                                                unmarked=("jaywalking", "sum"), judged=("judged", "sum"),
-                                               check_without=("check_without", "sum")).reset_index()
+                                               check_without=("check_without", "sum"),
+                                               tracked=("tracked", "sum"), detected=("detected", "sum")).reset_index()
         table = audit.merge(crossings, on=keys)
         table["rate"] = table.unmarked / table.hours
         table["check_share"] = table.check_without / table.judged.replace(0, np.nan)
@@ -132,6 +133,35 @@ def main() -> None:
         "controlled_p": float(full.pvalues["no_facility"]),
         "controls_p": {v: float(full.pvalues[v]) for v in ("log_gdp", "urban_pct", "traffic_mortality")},
         "audit_vs_marking_check_spearman": agree, "audit_vs_marking_check_p": p_agree}
+    # Robustness: more people on the street means more crossings of every kind, so replace hours as the exposure
+    # by the people tracked or by all crossings detected in stage 1 (the latter models the unmarked share).
+    robust = {}
+    for name, table, grouped in (("country", k, False), ("city", c, True)):
+        for exposure in ("tracked", "detected"):
+            d = table[table[exposure] > 0].copy()
+            if grouped:
+                f = smf.gee("unmarked ~ no_facility", "country", d, family=sm.families.NegativeBinomial(alpha=1.0),
+                            cov_struct=sm.cov_struct.Exchangeable(), exposure=d[exposure]).fit()
+            else:
+                f = smf.negativebinomial("unmarked ~ no_facility", d, exposure=d[exposure]).fit(disp=0, maxiter=1000)
+            robust[f"{name}_per_{exposure}"] = {"n": len(d), "ratio_per_10_points": float(np.exp(0.1 * f.params["no_facility"])),
+                                                "p": float(f.pvalues["no_facility"])}
+        d = table[table.tracked > 0].assign(log_people_per_hour=lambda x: np.log(x.tracked / x.hours))
+        formula = "unmarked ~ no_facility + log_people_per_hour"
+        if grouped:
+            f = smf.gee(formula, "country", d, family=sm.families.NegativeBinomial(alpha=1.0),
+                        cov_struct=sm.cov_struct.Exchangeable(), exposure=d.hours).fit()
+        else:
+            f = smf.negativebinomial(formula, d, exposure=d.hours).fit(disp=0, maxiter=1000)
+        robust[f"{name}_hours_with_people_per_hour"] = {
+            "n": len(d), "ratio_per_10_points": float(np.exp(0.1 * f.params["no_facility"])),
+            "p": float(f.pvalues["no_facility"]), "people_per_hour_p": float(f.pvalues["log_people_per_hour"])}
+    d = k2[k2.detected > 0]
+    f = smf.negativebinomial("unmarked ~ no_facility + log_gdp + urban_pct + traffic_mortality", d,
+                             exposure=d.detected).fit(disp=0, maxiter=1000)
+    robust["country_per_detected_controlled"] = {"n": len(d), "ratio_per_10_points": float(np.exp(0.1 * f.params["no_facility"])),
+                                                 "p": float(f.pvalues["no_facility"])}
+    report["robustness"] = robust
     (arguments.output_dir / "audit_models.json").write_text(json.dumps(report, indent=1), encoding="utf-8")
     print(json.dumps(report, indent=1))
 

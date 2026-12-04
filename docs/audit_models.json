@@ -29,5 +29,44 @@
   },
   "audit_vs_marking_check_spearman": 0.8257463904333571,
   "audit_vs_marking_check_p": 8.113604975587689e-18
+ },
+ "robustness": {
+  "country_per_tracked": {
+   "n": 67,
+   "ratio_per_10_points": 1.5716683078780145,
+   "p": 8.075483590282287e-36
+  },
+  "country_per_detected": {
+   "n": 67,
+   "ratio_per_10_points": 1.8076488055134112,
+   "p": 6.912997383138103e-52
+  },
+  "country_hours_with_people_per_hour": {
+   "n": 67,
+   "ratio_per_10_points": 1.5716373860265684,
+   "p": 2.2803452540499827e-35,
+   "people_per_hour_p": 2.446880669016759e-18
+  },
+  "city_per_tracked": {
+   "n": 166,
+   "ratio_per_10_points": 1.454484343238614,
+   "p": 1.2265860234856359e-24
+  },
+  "city_per_detected": {
+   "n": 166,
+   "ratio_per_10_points": 1.6430701578817128,
+   "p": 8.348983935888159e-29
+  },
+  "city_hours_with_people_per_hour": {
+   "n": 166,
+   "ratio_per_10_points": 1.4543131399153209,
+   "p": 1.1221109272923636e-24,
+   "people_per_hour_p": 2.137608149630491e-33
+  },
+  "country_per_detected_controlled": {
+   "n": 64,
+   "ratio_per_10_points": 1.598170729134283,
+   "p": 1.577465129962948e-19
+  }
  }
 }

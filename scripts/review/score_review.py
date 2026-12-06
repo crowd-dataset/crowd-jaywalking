@@ -8,6 +8,10 @@ Precision = confirmed / (confirmed + wrong), with a Wilson 95% interval, per rev
 claims both reviewers decided the same way (consensus). The two reviewers' agreement is Cohen's kappa on q1, on q2
 (where both said yes to q1) and on the three-way label.
 
+Task C, law (optional, --law-model and --law): each condition stage 3's model answered, reviewer against model, as
+Cohen's kappa and agreement on yes/no (both decided), and the share of the model's decided answers a reviewer leaves
+undecided; also between the reviewers.
+
 Task B, street audit: the reviewers' facility and demand answers against the VLM's (make_audit_check.py score):
 kappa for "no facility", the four classes and demand, the share of the VLM's "none" a reviewer confirms, and the
 agreement between the reviewers.
@@ -140,16 +144,45 @@ def score_audit(sample: list[dict], rows: list[dict]) -> dict:
     return report
 
 
+def score_law(model_rows: list[dict], rows: list[dict]) -> dict:
+    model = {(r["claim_id"], r["condition"]): r["model"].lower() for r in model_rows}
+    raters = defaultdict(dict)
+    for r in rows:
+        if (r["claim_id"], r["condition"]) in model and r["answer"]:
+            raters[r["rater"]][(r["claim_id"], r["condition"])] = r["answer"]
+    report = {"conditions": len(model), "claims": len({c for c, _ in model})}
+    decided = ("yes", "no")
+    for name, answers in sorted(raters.items()):
+        pairs = [(a, model[k]) for k, a in answers.items() if a in decided and model[k] in decided]
+        k, agree, n = kappa(pairs)
+        left = [k2 for k2, a in answers.items() if model[k2] in decided and a not in decided]
+        report[f"{name} vs model"] = {"answered": len(answers), "n": n, "kappa": round(k, 3),
+                                      "agreement": round(agree, 3), "ci95_agreement": wilson(round(agree * n), n),
+                                      "model_decided_reviewer_unclear": len(left)}
+    names = sorted(raters)
+    for i, left in enumerate(names):
+        for right in names[i + 1:]:
+            a, b = raters[left], raters[right]
+            pairs = [(a[k], b[k]) for k in a if k in b and a[k] in decided and b[k] in decided]
+            k, agree, n = kappa(pairs)
+            report[f"{left} vs {right}"] = {"n": n, "kappa": round(k, 3), "agreement": round(agree, 3)}
+    return report
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--claims-sample", type=Path, required=True)
     parser.add_argument("--claims", type=Path, required=True, help="the form's claims export")
     parser.add_argument("--audit-sample", type=Path, required=True)
     parser.add_argument("--audit", type=Path, required=True, help="the form's audit export")
+    parser.add_argument("--law-model", type=Path, help="law_model.csv from make_law_check.py")
+    parser.add_argument("--law", type=Path, help="the form's law export")
     parser.add_argument("--output", type=Path)
     arguments = parser.parse_args()
     report = {"claims": score_claims(read(arguments.claims_sample), read(arguments.claims)),
               "audit": score_audit(read(arguments.audit_sample), read(arguments.audit))}
+    if arguments.law_model and arguments.law:
+        report["law"] = score_law(read(arguments.law_model), read(arguments.law))
     text = json.dumps(report, indent=1, ensure_ascii=False)
     if arguments.output:
         arguments.output.write_text(text + "\n", encoding="utf-8")

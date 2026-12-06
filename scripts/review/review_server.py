@@ -1,4 +1,4 @@
-"""Web form for the two hand checks of the jaywalking paper, like the crowd-cycling review form (Shadab, 2026-12-04).
+"""Web form for the hand checks of the jaywalking paper, like the crowd-cycling review form (Shadab, 2026-12-04).
 
 Two reviewers each answer, item by item, the two checks that until now were offline pages with answers kept in the
 browser:
@@ -13,6 +13,9 @@ browser:
             q1  Is a purpose-built pedestrian crossing in view in any frame?   none / marked / signalised / other /
                                                                               can't tell
             q2  Would people walking here need to cross this road?            yes / no / can't tell
+  law     the claims of task A that stage 3 judged with conditions the model answered (make_law_check.py): the
+          same clip and pictures, and each of those conditions of the country's rule set as a statement to answer
+          yes / no / can't tell. The model's answers stay off the server (law_model.csv next to the scoring).
 
 Reviewers never see the model's answer. Each reviewer has one private link, /?k=TOKEN, for both checks; the tokens
 are in DATA/reviewers.json (made on first start, mode 600, never in git or notes). Every page, image and answer
@@ -22,6 +25,7 @@ request needs a valid token, and a token only gets its own reviewer's answers. E
 Data folder (REVIEW_DATA, default ~/crowd-jaywalking-review; not in git):
   claims/sample.csv (claim_id, continent, country, locality, ...) and claims/img/<claim_id>_<0-7>.jpg
   audit/sample.csv (window_id, clip_id, country, locality, ...)  and audit/frames/<clip_id>/frame_<s>.jpg
+  law/sample.csv (claim_id, country, locality, conditions as a JSON list of [id, text]); media from claims/
   claims/clips/<claim_id>.mp4 and audit/clips/<window_id>.mp4 (spike/review_clips.py), shown above the pictures when
   there; the items are read at start, so restart the server after adding clips.
 
@@ -117,6 +121,26 @@ CHECKS = {
         "labels": ["0 s", "2 s", "4 s", "6 s", "8 s"],
         "export": ["window_id", "rater", "crossing_facility", "crossing_demand", "comment"],
     },
+    "law": {
+        "title": "Task C: The law at the crossing",
+        "intro": "The same people as in task A, for the countries where the law has conditions that can be seen. For "
+                 "each item you get two to six statements about the scene; say whether each is true. About 30 "
+                 "seconds per item.",
+        "guide": [
+            "Watch the video and look at the pictures as in task A; judge the person in the red box.",
+            "Answer each statement from what the video and pictures show: Yes if it is true, No if it is not, "
+            "Can't tell if they do not show it (for example a distance you cannot judge, or a road not in view).",
+            "Some statements repeat a legal phrase; read them literally. Where a statement gives a distance, use "
+            "car lengths as a guide (one car length is about 5 m).",
+            "If the person does not cross the road at all, answer Can't tell for statements about the crossing "
+            "and say so in the comment.",
+        ],
+        "questions": {},  # per item: its conditions
+        "answers": [["yes", "Yes"], ["no", "No"], ["unclear", "Can't tell"]],
+        "labels": ["Moment 1", "Moment 2", "Moment 3", "Moment 4", "Moment 5", "Moment 6",
+                   "Close-up of the person", "Path of the feet (yellow)"],
+        "export": ["claim_id", "rater", "condition", "answer", "comment"],
+    },
 }
 FIELDS = ("q1", "q2", "comment")
 
@@ -136,7 +160,7 @@ def clip(check, item):
 
 def load_items():
     """{check: [item]}, each item {id, country, city, images: [file path relative to DATA]}; no model answers."""
-    items = {"claims": [], "audit": []}
+    items = {"claims": [], "audit": [], "law": []}
     for r in read_csv(os.path.join(DATA, "claims", "sample.csv")):
         images = [f"claims/img/{r['claim_id']}_{k}.jpg" for k in range(8)]
         if os.path.isfile(os.path.join(DATA, images[0])):
@@ -149,6 +173,12 @@ def load_items():
             items["audit"].append({"id": r["window_id"], "country": r["country"], "city": r["locality"],
                                    "images": [f"audit/frames/{r['clip_id']}/{f}" for f in frames],
                                    "video": clip("audit", r["window_id"])})
+    media = {i["id"]: i for i in items["claims"]}
+    path = os.path.join(DATA, "law", "sample.csv")
+    if os.path.isfile(path):
+        for r in read_csv(path):
+            if r["claim_id"] in media:
+                items["law"].append({**media[r["claim_id"]], "conditions": json.loads(r["conditions"])})
     return items
 
 
@@ -167,6 +197,7 @@ ITEMS = load_items()
 IDS = {check: {i["id"] for i in items} for check, items in ITEMS.items()}
 IMAGES = {path for items in ITEMS.values() for i in items for path in i["images"]}
 VIDEOS = {i["video"] for items in ITEMS.values() for i in items if i["video"]}
+CONDITIONS = {i["id"]: i["conditions"] for i in ITEMS["law"]}
 TOKENS = load_tokens()
 
 
@@ -182,8 +213,17 @@ def load_answers(check, rev):
         return {}
 
 
-def complete(check, entry):
+def fields_of(check, item):
+    """The answer fields of one item: its conditions for the law check, else q1, q2 and the comment."""
+    if check == "law":
+        return tuple(c for c, _ in CONDITIONS[item]) + ("comment",)
+    return FIELDS
+
+
+def complete(check, entry, item=None):
     """Both questions answered; for a claim whose person does not cross, q2 is not asked."""
+    if check == "law":
+        return all(entry.get(c) for c, _ in CONDITIONS.get(item, []))
     if check == "claims" and entry.get("q1") in ("no", "unclear"):
         return True
     return bool(entry.get("q1")) and bool(entry.get("q2"))
@@ -193,7 +233,7 @@ def save_answer(check, rev, item, fields):
     with lock:
         ans = load_answers(check, rev)
         old = ans.get(item, {})
-        entry = {k: fields[k] if fields.get(k) is not None else old.get(k, "") for k in FIELDS}
+        entry = {k: fields[k] if fields.get(k) is not None else old.get(k, "") for k in fields_of(check, item)}
         entry["time"] = time.strftime("%Y-%m-%d %H:%M:%S")
         ans[item] = entry
         tmp = answers_path(check, rev) + ".tmp"
@@ -224,7 +264,11 @@ def export_csv(check):
         a = load_answers(check, rev)
         for item in ITEMS[check]:
             e = a.get(item["id"], {})
-            w.writerow([item["id"], f"reviewer_{rev}", e.get("q1", ""), e.get("q2", ""), e.get("comment", "")])
+            if check == "law":
+                for c, _ in item["conditions"]:
+                    w.writerow([item["id"], f"reviewer_{rev}", c, e.get(c, ""), e.get("comment", "")])
+            else:
+                w.writerow([item["id"], f"reviewer_{rev}", e.get("q1", ""), e.get("q2", ""), e.get("comment", "")])
     return out.getvalue().encode("utf-8-sig")
 
 
@@ -368,9 +412,15 @@ class Handler(BaseHTTPRequestHandler):
             if check not in CHECKS or item not in IDS[check]:
                 raise ValueError("item")
             fields = {}
-            for q, spec in CHECKS[check]["questions"].items():
+            if check == "law":
+                allowed = [a for a, _ in CHECKS["law"]["answers"]] + [""]
+                questions = {c: allowed for c, _ in CONDITIONS[item]}
+            else:
+                questions = {q: [a for a, _ in spec["answers"]] + [""]
+                             for q, spec in CHECKS[check]["questions"].items()}
+            for q, allowed in questions.items():
                 if d.get(q) is not None:
-                    if d[q] not in [a for a, _ in spec["answers"]] + [""]:
+                    if d[q] not in allowed:
                         raise ValueError(q)
                     fields[q] = d[q]
             if d.get("comment") is not None:
@@ -386,12 +436,17 @@ class Handler(BaseHTTPRequestHandler):
             n = len(ITEMS[check])
             rows = ""
             for r in REVIEWERS:
-                done = sum(1 for i in ITEMS[check] if complete(check, a[r].get(i["id"], {})))
+                done = sum(1 for i in ITEMS[check] if complete(check, a[r].get(i["id"], {}), i["id"]))
                 last = max((v.get("time", "") for v in a[r].values()), default="-")
                 rows += f"<tr><td>Reviewer {r}</td><td>{done} of {n}</td><td>{last}</td></tr>"
             both = [i["id"] for i in ITEMS[check]
-                    if all(complete(check, a[r].get(i["id"], {})) for r in REVIEWERS)]
+                    if all(complete(check, a[r].get(i["id"], {}), i["id"]) for r in REVIEWERS)]
             stats = []
+            if check == "law":
+                pairs = [(a["1"][i][c], a["2"][i][c]) for i in both for c, _ in CONDITIONS[i]
+                         if "unclear" not in (a["1"][i][c], a["2"][i][c])]
+                k, p = kappa(pairs)
+                stats.append(f"conditions: kappa {k:.2f}, agreement {p:.0%} (n {len(pairs)})" if pairs else "-")
             for q in spec["questions"]:
                 given = ("", "unclear", None)
                 pairs = [(a["1"][i][q], a["2"][i][q]) for i in both
@@ -414,5 +469,5 @@ Do not show this page to a reviewer before both are done.</p>"""
 if __name__ == "__main__":
     ThreadingHTTPServer.daemon_threads = True
     print(time.strftime("%F %T"), f"jaywalking review on {HOST}:{PORT}, {len(ITEMS['claims'])} claims, "
-          f"{len(ITEMS['audit'])} audit windows, data {DATA}", flush=True)
+          f"{len(ITEMS['audit'])} audit windows, {len(ITEMS['law'])} law items, data {DATA}", flush=True)
     ThreadingHTTPServer((HOST, PORT), Handler).serve_forever()

@@ -1,0 +1,418 @@
+"""Web form for the two hand checks of the jaywalking paper, like the crowd-cycling review form (Shadab, 2026-12-04).
+
+Two reviewers each answer, item by item, the two checks that until now were offline pages with answers kept in the
+browser:
+
+  claims  284 unmarked-crossing claims of stage 2 (scripts/crowd/make_validation_sample.py, 50 per continent): six
+          evidence frames with the person boxed, a zoom of the middle frame and the path of the feet.
+            q1  Does the person in the red box cross the carriageway?               yes / no / can't tell
+            q2  Where they cross, is there a zebra crossing, a pedestrian signal
+                or a crossing sign?                                                 yes / no / can't tell
+          A claim is correct when q1 is yes and q2 is no.
+  audit   335 street-audit windows (scripts/crowd/make_audit_check.py, five per country): five frames, 2 s apart.
+            q1  Is a purpose-built pedestrian crossing in view in any frame?   none / marked / signalised / other /
+                                                                              can't tell
+            q2  Would people walking here need to cross this road?            yes / no / can't tell
+
+Reviewers never see the model's answer. Each reviewer has one private link, /?k=TOKEN, for both checks; the tokens
+are in DATA/reviewers.json (made on first start, mode 600, never in git or notes). Every page, image and answer
+request needs a valid token, and a token only gets its own reviewer's answers. Each answer is saved here at once
+(answers_<check>_reviewer_<n>.json, and every save in answers_log.jsonl), so a reviewer can stop and come back.
+
+Data folder (REVIEW_DATA, default ~/crowd-jaywalking-review; not in git):
+  claims/sample.csv (claim_id, continent, country, locality, ...) and claims/img/<claim_id>_<0-7>.jpg
+  audit/sample.csv (window_id, clip_id, country, locality, ...)  and audit/frames/<clip_id>/frame_<s>.jpg
+  claims/clips/<claim_id>.mp4 and audit/clips/<window_id>.mp4 (spike/review_clips.py), shown above the pictures when
+  there; the items are read at start, so restart the server after adding clips.
+
+    python3 scripts/review/review_server.py            # http://127.0.0.1:8775 (REVIEW_PORT, REVIEW_HOST)
+
+Pages: /?k=TOKEN the form; /admin progress and agreement of both reviewers; /export/claims.csv and
+/export/audit.csv the answers in the columns the scoring scripts read (make_audit_check.py score). The last three
+answer only requests that did not come through the Cloudflare tunnel (on the TU/e network: http://<host>:8775/admin).
+"""
+
+import csv
+import io
+import json
+import os
+import re
+import secrets
+import threading
+import time
+from collections import Counter
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from urllib.parse import parse_qs, urlsplit
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+DATA = os.path.expanduser(os.environ.get("REVIEW_DATA", "~/crowd-jaywalking-review"))
+HOST = os.environ.get("REVIEW_HOST", "127.0.0.1")
+PORT = int(os.environ.get("REVIEW_PORT", "8775"))
+LOG = os.path.join(DATA, "answers_log.jsonl")
+TOKENS_FILE = os.path.join(DATA, "reviewers.json")
+REVIEWERS = ("1", "2")
+MAX_COMMENT = 2000
+
+CHECKS = {
+    "claims": {
+        "title": "Task A: Pedestrian crossings",
+        "intro": "Each item is one person, marked with a red box, in a short dashcam video and eight still pictures. "
+                 "You say whether that person crosses the road, and whether there is a pedestrian crossing where "
+                 "they do. About 30 seconds per item.",
+        "guide": [
+            "Watch the video first. It repeats; use Half speed if it is fast. The still pictures below show the "
+            "same scene: six moments, a close-up of the middle one, and the path of the person's feet in yellow.",
+            "Judge only the person in the red box. In some videos the box is missing for part of the time; the "
+            "still pictures always show it. If the box is on the wrong person or on no person, choose "
+            "Can't tell and say so in the comment.",
+            "The carriageway is the part of the road for vehicles, including bus lanes, bike lanes and parking "
+            "lanes. Footways, kerbs, car parks, squares, driveways, petrol stations and pedestrian streets are not.",
+            "Question 1, Yes: the person walks onto the carriageway and across it, all the way or part of the way "
+            "(for example to a traffic island). No: they stay on the footway or kerb, walk along the edge of the "
+            "road, or only step out to a parked car or into a vehicle.",
+            "Question 2 is about the spot where they cross, or within about 10 m of it (two car lengths). Yes: "
+            "zebra stripes or painted crossing lines, a pedestrian signal or traffic lights for that crossing, or a "
+            "pedestrian-crossing sign. No: none of these within 10 m, even if there is one further away.",
+            "Answer what you see, not whether it is legal or safe. Choose Can't tell only when the video and "
+            "pictures really do not show it (too dark, blurred, out of view).",
+        ],
+        "questions": {
+            "q1": {"text": "Does the person in the red box cross the carriageway (all or part of the way)?",
+                   "answers": [["yes", "Yes"], ["no", "No"], ["unclear", "Can't tell"]]},
+            "q2": {"text": "Is there a zebra or painted crossing, a pedestrian or traffic signal, or a pedestrian "
+                           "crossing sign where they cross (within about 10 m)?",
+                   "answers": [["yes", "Yes"], ["no", "No"], ["unclear", "Can't tell"]]},
+        },
+        "labels": ["Moment 1", "Moment 2", "Moment 3", "Moment 4", "Moment 5", "Moment 6",
+                   "Close-up of the person", "Path of the feet (yellow)"],
+        "export": ["claim_id", "rater", "crosses_carriageway", "crossing_facility_at_crossing", "comment"],
+    },
+    "audit": {
+        "title": "Task B: Street scenes",
+        "intro": "Each item is 10 seconds of dashcam video and five still pictures from it, two seconds apart. You "
+                 "say whether a pedestrian crossing is in view and whether people on foot would need to cross the "
+                 "road there. About 30 seconds per item.",
+        "guide": [
+            "Watch the video first; the five pictures are moments from it (0, 2, 4, 6 and 8 s).",
+            "Judge only the road the camera car drives on. A crossing over a side street does not count; a "
+            "crossing over the car's own road at a junction does.",
+            "Question 1 counts a crossing seen at any moment, near or far, as long as you can recognise it. "
+            "Marked: zebra stripes or painted crossing lines, with no signal. Signalised: a crossing with a "
+            "pedestrian signal or traffic lights that stop cars for it. Other: footbridge, underpass, or raised "
+            "crossing without paint. None: nothing like this in view.",
+            "If you see more than one kind, choose the first that applies in this order: Signalised, Marked, Other.",
+            "Question 2, Yes: there is something to walk to on both sides of the road (homes, shops, offices, "
+            "bus or tram stops, paths, parked cars), so people would want to cross here. No: for example a "
+            "motorway, open country, or a wall, fence or water on one side.",
+            "Choose Can't tell only when the video and pictures really do not show it (too dark, rain on the "
+            "lens, blurred).",
+        ],
+        "questions": {
+            "q1": {"text": "Is a pedestrian crossing of this road in view at any moment?",
+                   "answers": [["none", "None"], ["marked", "Marked, no signal"], ["signalised", "Signalised"],
+                               ["other", "Other (bridge, underpass, raised)"], ["unclear", "Can't tell"]]},
+            "q2": {"text": "Would people on foot need to cross this road here (things to walk to on both sides)?",
+                   "answers": [["yes", "Yes"], ["no", "No"], ["unclear", "Can't tell"]]},
+        },
+        "labels": ["0 s", "2 s", "4 s", "6 s", "8 s"],
+        "export": ["window_id", "rater", "crossing_facility", "crossing_demand", "comment"],
+    },
+}
+FIELDS = ("q1", "q2", "comment")
+
+lock = threading.Lock()
+
+
+def read_csv(path):
+    with open(path, encoding="utf-8", newline="") as handle:
+        return list(csv.DictReader(handle))
+
+
+def clip(check, item):
+    """The item's video (path relative to DATA), or "" when it has none."""
+    path = f"{check}/clips/{item}.mp4"
+    return path if os.path.isfile(os.path.join(DATA, path)) else ""
+
+
+def load_items():
+    """{check: [item]}, each item {id, country, city, images: [file path relative to DATA]}; no model answers."""
+    items = {"claims": [], "audit": []}
+    for r in read_csv(os.path.join(DATA, "claims", "sample.csv")):
+        images = [f"claims/img/{r['claim_id']}_{k}.jpg" for k in range(8)]
+        if os.path.isfile(os.path.join(DATA, images[0])):
+            items["claims"].append({"id": r["claim_id"], "country": r["country"], "city": r["locality"],
+                                    "images": images, "video": clip("claims", r["claim_id"])})
+    for r in read_csv(os.path.join(DATA, "audit", "sample.csv")):
+        folder = os.path.join(DATA, "audit", "frames", r["clip_id"])
+        frames = sorted(os.listdir(folder)) if os.path.isdir(folder) else []
+        if frames:
+            items["audit"].append({"id": r["window_id"], "country": r["country"], "city": r["locality"],
+                                   "images": [f"audit/frames/{r['clip_id']}/{f}" for f in frames],
+                                   "video": clip("audit", r["window_id"])})
+    return items
+
+
+def load_tokens():
+    """{token: reviewer}; made once, mode 600."""
+    if not os.path.exists(TOKENS_FILE):
+        tokens = {secrets.token_urlsafe(16): r for r in REVIEWERS}
+        fd = os.open(TOKENS_FILE, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+        with os.fdopen(fd, "w") as f:
+            json.dump(tokens, f, indent=1)
+    with open(TOKENS_FILE) as f:
+        return {str(k): str(v) for k, v in json.load(f).items() if str(v) in REVIEWERS}
+
+
+ITEMS = load_items()
+IDS = {check: {i["id"] for i in items} for check, items in ITEMS.items()}
+IMAGES = {path for items in ITEMS.values() for i in items for path in i["images"]}
+VIDEOS = {i["video"] for items in ITEMS.values() for i in items if i["video"]}
+TOKENS = load_tokens()
+
+
+def answers_path(check, rev):
+    return os.path.join(DATA, f"answers_{check}_reviewer_{rev}.json")
+
+
+def load_answers(check, rev):
+    try:
+        with open(answers_path(check, rev)) as f:
+            return json.load(f)
+    except FileNotFoundError:
+        return {}
+
+
+def complete(check, entry):
+    """Both questions answered; for a claim whose person does not cross, q2 is not asked."""
+    if check == "claims" and entry.get("q1") in ("no", "unclear"):
+        return True
+    return bool(entry.get("q1")) and bool(entry.get("q2"))
+
+
+def save_answer(check, rev, item, fields):
+    with lock:
+        ans = load_answers(check, rev)
+        old = ans.get(item, {})
+        entry = {k: fields[k] if fields.get(k) is not None else old.get(k, "") for k in FIELDS}
+        entry["time"] = time.strftime("%Y-%m-%d %H:%M:%S")
+        ans[item] = entry
+        tmp = answers_path(check, rev) + ".tmp"
+        with open(tmp, "w") as f:
+            json.dump(ans, f, indent=1, ensure_ascii=False)
+        os.replace(tmp, answers_path(check, rev))
+        with open(LOG, "a") as f:
+            f.write(json.dumps({"check": check, "reviewer": rev, "item": item, **entry}, ensure_ascii=False) + "\n")
+        return entry
+
+
+def kappa(pairs):
+    """Cohen's kappa and raw agreement of label pairs."""
+    n = len(pairs)
+    if not n:
+        return float("nan"), float("nan")
+    observed = sum(x == y for x, y in pairs) / n
+    left, right = Counter(x for x, _ in pairs), Counter(y for _, y in pairs)
+    expected = sum(left[c] * right[c] for c in left) / n / n
+    return ((observed - expected) / (1 - expected) if expected < 1 else 1.0), observed
+
+
+def export_csv(check):
+    out = io.StringIO()
+    w = csv.writer(out)
+    w.writerow(CHECKS[check]["export"])
+    for rev in REVIEWERS:
+        a = load_answers(check, rev)
+        for item in ITEMS[check]:
+            e = a.get(item["id"], {})
+            w.writerow([item["id"], f"reviewer_{rev}", e.get("q1", ""), e.get("q2", ""), e.get("comment", "")])
+    return out.getvalue().encode("utf-8-sig")
+
+
+class Handler(BaseHTTPRequestHandler):
+    protocol_version = "HTTP/1.1"
+
+    def log_message(self, fmt, *args):
+        if "/img/" not in self.path and "/video/" not in self.path:
+            # never log the token
+            print(time.strftime("%F %T"), self.headers.get("Cf-Connecting-Ip") or self.client_address[0],
+                  re.sub(r"k=[^& ]+", "k=***", fmt % args), flush=True)
+
+    def direct(self):
+        """True on the machine itself or the TU/e network; False for requests through the Cloudflare tunnel."""
+        return not any(h in self.headers for h in ("Cf-Connecting-Ip", "Cf-Ray", "X-Forwarded-For"))
+
+    def reviewer(self, query):
+        return TOKENS.get((query.get("k") or [""])[0])
+
+    def send(self, code, body, ctype="text/plain; charset=utf-8", extra=None):
+        if isinstance(body, str):
+            body = body.encode()
+        self.send_response(code)
+        self.send_header("Content-Type", ctype)
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("Referrer-Policy", "no-referrer")
+        for k, v in (extra or {}).items():
+            self.send_header(k, v)
+        self.end_headers()
+        if self.command != "HEAD":
+            self.wfile.write(body)
+
+    def send_json(self, obj, code=200):
+        self.send(code, json.dumps(obj, ensure_ascii=False), "application/json; charset=utf-8")
+
+    def send_image(self, rel):
+        if rel not in IMAGES:
+            return self.send(404, "no such image")
+        with open(os.path.join(DATA, rel), "rb") as f:
+            body = f.read()
+        self.send_response(200)
+        self.send_header("Content-Type", "image/jpeg")
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Cache-Control", "private, max-age=86400")
+        self.end_headers()
+        if self.command != "HEAD":
+            try:
+                self.wfile.write(body)
+            except (BrokenPipeError, ConnectionResetError):
+                pass
+
+    def send_video(self, rel):
+        if rel not in VIDEOS:
+            return self.send(404, "no such video")
+        path = os.path.join(DATA, rel)
+        size = os.path.getsize(path)
+        start, end = 0, size - 1
+        m = re.match(r"bytes=(\d*)-(\d*)$", self.headers.get("Range") or "")
+        if m and (m.group(1) or m.group(2)):
+            if m.group(1):
+                start = int(m.group(1))
+                end = min(int(m.group(2)), size - 1) if m.group(2) else size - 1
+            else:  # the last N bytes
+                start = max(0, size - int(m.group(2)))
+            if start > end or start >= size:
+                return self.send(416, "", extra={"Content-Range": f"bytes */{size}"})
+            self.send_response(206)
+            self.send_header("Content-Range", f"bytes {start}-{end}/{size}")
+        else:
+            self.send_response(200)
+        self.send_header("Content-Type", "video/mp4")
+        self.send_header("Accept-Ranges", "bytes")
+        self.send_header("Content-Length", str(end - start + 1))
+        self.send_header("Cache-Control", "private, max-age=86400")
+        self.end_headers()
+        if self.command == "HEAD":
+            return
+        try:
+            with open(path, "rb") as f:
+                f.seek(start)
+                left = end - start + 1
+                while left > 0:
+                    chunk = f.read(min(256 * 1024, left))
+                    if not chunk:
+                        break
+                    self.wfile.write(chunk)
+                    left -= len(chunk)
+        except (BrokenPipeError, ConnectionResetError):
+            pass
+
+    def do_GET(self):
+        url = urlsplit(self.path)
+        path, query = url.path, parse_qs(url.query)
+        if path in ("/", "/index.html"):
+            with open(os.path.join(HERE, "review_page.html"), "rb") as f:  # re-read: edits show on reload
+                return self.send(200, f.read(), "text/html; charset=utf-8")
+        if path == "/favicon.ico":
+            return self.send(204, b"")
+        if path == "/admin" or path.startswith("/export/"):
+            if not self.direct():
+                return self.send(403, "Not available here.")
+            if path == "/admin":
+                return self.send(200, self.admin_page(), "text/html; charset=utf-8")
+            check = path[len("/export/"):].removesuffix(".csv")
+            if check not in CHECKS:
+                return self.send(404, "not found")
+            stamp = time.strftime("%Y-%m-%d_%H%M")
+            return self.send(200, export_csv(check), "text/csv; charset=utf-8",
+                             {"Content-Disposition": f'attachment; filename="{check}_review_{stamp}.csv"'})
+        rev = self.reviewer(query)
+        if not rev:
+            return self.send(403, "This link is not valid. Please use the link you were sent.")
+        if path.startswith("/img/"):
+            return self.send_image(path[len("/img/"):])
+        if path.startswith("/video/"):
+            return self.send_video(path[len("/video/"):])
+        if path == "/api/items":
+            checks = {c: {k: v for k, v in CHECKS[c].items() if k != "export"} for c in CHECKS}
+            return self.send_json({"checks": checks, "items": ITEMS, "reviewer": rev})
+        if path == "/api/answers":
+            with lock:
+                return self.send_json({c: load_answers(c, rev) for c in CHECKS})
+        self.send(404, "not found")
+
+    do_HEAD = do_GET
+
+    def do_POST(self):
+        url = urlsplit(self.path)
+        if url.path != "/api/answer":
+            return self.send(404, "not found")
+        rev = self.reviewer(parse_qs(url.query))
+        if not rev:
+            return self.send_json({"error": "link not valid"}, 403)
+        try:
+            n = int(self.headers.get("Content-Length") or 0)
+            if n > 20000:
+                return self.send_json({"error": "too long"}, 413)
+            d = json.loads(self.rfile.read(n))
+            check, item = str(d.get("check")), str(d.get("item"))
+            if check not in CHECKS or item not in IDS[check]:
+                raise ValueError("item")
+            fields = {}
+            for q, spec in CHECKS[check]["questions"].items():
+                if d.get(q) is not None:
+                    if d[q] not in [a for a, _ in spec["answers"]] + [""]:
+                        raise ValueError(q)
+                    fields[q] = d[q]
+            if d.get("comment") is not None:
+                fields["comment"] = str(d["comment"])[:MAX_COMMENT]
+        except (ValueError, json.JSONDecodeError, AttributeError) as e:
+            return self.send_json({"error": f"bad request: {e}"}, 400)
+        self.send_json({"ok": True, "saved": save_answer(check, rev, item, fields)})
+
+    def admin_page(self):
+        parts = []
+        for check, spec in CHECKS.items():
+            a = {r: load_answers(check, r) for r in REVIEWERS}
+            n = len(ITEMS[check])
+            rows = ""
+            for r in REVIEWERS:
+                done = sum(1 for i in ITEMS[check] if complete(check, a[r].get(i["id"], {})))
+                last = max((v.get("time", "") for v in a[r].values()), default="-")
+                rows += f"<tr><td>Reviewer {r}</td><td>{done} of {n}</td><td>{last}</td></tr>"
+            both = [i["id"] for i in ITEMS[check]
+                    if all(complete(check, a[r].get(i["id"], {})) for r in REVIEWERS)]
+            stats = []
+            for q in spec["questions"]:
+                given = ("", "unclear", None)
+                pairs = [(a["1"][i][q], a["2"][i][q]) for i in both
+                         if a["1"][i].get(q) not in given and a["2"][i].get(q) not in given]
+                k, p = kappa(pairs)
+                stats.append(f"{q}: kappa {k:.2f}, agreement {p:.0%} (n {len(pairs)})" if pairs else f"{q}: -")
+            parts.append(f"<h2>{spec['title']} ({check})</h2><table><tr><th></th><th>answered</th>"
+                         f"<th>last answer</th></tr>{rows}</table><p>Both answered: {len(both)} of {n}. "
+                         f"Between the reviewers, without can't-tell answers: {'; '.join(stats)}.</p>"
+                         f'<p><a href="/export/{check}.csv">Download both reviewers\' answers (CSV)</a></p>')
+        return f"""<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<title>Jaywalking review admin</title>
+<style>body{{font:15px system-ui,sans-serif;max-width:720px;margin:24px auto;padding:0 16px}}
+td,th{{padding:4px 12px 4px 0;text-align:left}}a{{color:#1d4ed8}}</style>
+<h1>Jaywalking review: progress</h1>{''.join(parts)}
+<p style="color:#666">Only on the direct address (TU/e network), not through the tunnel.
+Do not show this page to a reviewer before both are done.</p>"""
+
+
+if __name__ == "__main__":
+    ThreadingHTTPServer.daemon_threads = True
+    print(time.strftime("%F %T"), f"jaywalking review on {HOST}:{PORT}, {len(ITEMS['claims'])} claims, "
+          f"{len(ITEMS['audit'])} audit windows, data {DATA}", flush=True)
+    ThreadingHTTPServer((HOST, PORT), Handler).serve_forever()

@@ -1,0 +1,62 @@
+{
+ "windows_both": 8509,
+ "countries": 67,
+ "no_facility": {
+  "kappa": 0.781,
+  "agreement": 0.905
+ },
+ "facility_classes": {
+  "kappa": 0.656,
+  "agreement": 0.83
+ },
+ "demand": {
+  "kappa": 0.786,
+  "agreement": 0.941
+ },
+ "needs_crossing": {
+  "kappa": 0.728,
+  "agreement": 0.864
+ },
+ "urban": {
+  "kappa": 0.778,
+  "agreement": 0.957
+ },
+ "wide_road": {
+  "kappa": 0.812,
+  "agreement": 0.91
+ },
+ "share_no_facility": {
+  "qwen": 0.67,
+  "gemma": 0.692
+ },
+ "facility_crosstab_qwen_x_gemma": {
+  "grade_separated|grade_separated": 70,
+  "grade_separated|none": 3,
+  "marked|grade_separated": 10,
+  "marked|marked": 646,
+  "marked|marked_with_refuge": 8,
+  "marked|none": 183,
+  "marked|raised": 4,
+  "marked|signalised": 1,
+  "marked_with_refuge|marked_with_refuge": 1,
+  "none|grade_separated": 181,
+  "none|marked": 68,
+  "none|marked_with_refuge": 1,
+  "none|none": 5393,
+  "none|raised": 4,
+  "none|refuge_only": 5,
+  "none|signalised": 53,
+  "raised|marked": 2,
+  "raised|raised": 1,
+  "signalised|grade_separated": 15,
+  "signalised|marked": 585,
+  "signalised|marked_with_refuge": 3,
+  "signalised|none": 311,
+  "signalised|signalised": 948,
+  "signalised|signalised_with_refuge": 6,
+  "signalised_with_refuge|marked": 2,
+  "signalised_with_refuge|marked_with_refuge": 2,
+  "signalised_with_refuge|signalised": 2,
+  "signalised_with_refuge|signalised_with_refuge": 1
+ }
+}

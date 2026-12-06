@@ -1,6 +1,7 @@
 """Draw a stratified sample of unmarked-crossing claims for human validation, and write a labelling page.
 
-Population: the people stage 2 labelled JAYWALKING in the segments the country tables count (crossed the road without a zebra crossing, signal or crossing
+Population: the people stage 2 labelled JAYWALKING in the segments the country tables count (crossed the road
+without a zebra crossing, signal or crossing
 sign in view) in the finished runs, each segment counted once. Sample: --per-continent claims at random from
 each continent (all of them where there are fewer), so the precision can be reported per region. For each claim
 the page shows the six evidence frames the VLM judged on (the person boxed), the zoom of the middle frame and the
@@ -58,7 +59,8 @@ def evidence_folder(root: Path, claim: dict) -> Path | None:
     return next(iter(sorted(base.glob(f"person_{claim['person_id']}_transition_*"))), None)
 
 
-PAGE = """<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+PAGE = """<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
 <title>Crossing validation</title><style>
 body{font:15px/1.45 system-ui,sans-serif;margin:0;background:#f6f6f4;color:#222}
 header{position:sticky;top:0;background:#fff;border-bottom:1px solid #ddd;padding:10px 16px;z-index:2;display:flex;
@@ -152,10 +154,11 @@ def main() -> None:
                       f'</div><div class="q"><b>1. Does the boxed person cross the carriageway?</b>'
                       f'{radio(claim_id, "q1", [("yes", "Yes"), ("no", "No"), ("unclear", "Cannot tell")])}</div>'
                       f'<div class="q"><b>2. If so, is there a zebra crossing, pedestrian signal or crossing sign '
-                      f'where they cross?</b>{radio(claim_id, "q2", [("yes", "Yes"), ("no", "No"), ("unclear", "Cannot tell")])}'
+                      f'where they cross?</b>'
+                      f'{radio(claim_id, "q2", [("yes", "Yes"), ("no", "No"), ("unclear", "Cannot tell")])}'
                       f'</div></section>')
-        rows.append({"claim_id": claim_id, **{k: claim[k] for k in ("continent", "country", "locality", "machine",
-                                                                     "run", "video_key", "person_id", "population")}})
+        fields = ("continent", "country", "locality", "machine", "run", "video_key", "person_id", "population")
+        rows.append({"claim_id": claim_id, **{k: claim[k] for k in fields}})
     (arguments.output / "index.html").write_text(PAGE.replace("@@CLAIMS@@", "\n".join(blocks)), encoding="utf-8")
     with (arguments.output / "sample.csv").open("w", encoding="utf-8", newline="") as handle:
         writer = csv.DictWriter(handle, fieldnames=list(rows[0]))

@@ -69,7 +69,8 @@ def figure(data: pd.DataFrame, label: pd.Series, title: str, note: str, output: 
         marker={"size": np.sqrt(size) * 1.1, "color": COLOUR, "opacity": 0.75, "line": {"color": "white", "width": 1}},
         customdata=np.c_[data.unmarked, data.hours, data.windows],
         hovertemplate="%{text}<br>%{x:.0f}% windows without a facility<br>%{y:.2f} unmarked crossings per hour"
-                      "<br>%{customdata[0]} crossings in %{customdata[1]:.1f} h, %{customdata[2]} windows<extra></extra>"))
+                      "<br>%{customdata[0]} crossings in %{customdata[1]:.1f} h, %{customdata[2]} windows"
+                      "<extra></extra>"))
     page.update_layout(title=f"{title}<br><sup>{note}</sup>", template="simple_white", height=700,
                        xaxis_title=X, yaxis_title=Y, yaxis_type="log")
     page.write_html(output.with_suffix(".html"), include_plotlyjs=True)
@@ -77,7 +78,8 @@ def figure(data: pd.DataFrame, label: pd.Series, title: str, note: str, output: 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("docs", type=Path, help="folder with audit_by_country.csv, audit_by_city.csv, audit_models.json")
+    parser.add_argument("docs", type=Path,
+                        help="folder with audit_by_country.csv, audit_by_city.csv, audit_models.json")
     parser.add_argument("--min-windows", type=int, default=9)
     parser.add_argument("--output-dir", type=Path, required=True)
     arguments = parser.parse_args()

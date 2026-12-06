@@ -1,0 +1,89 @@
+{
+ "windows": 10025,
+ "segments": 3348,
+ "icc": 0.24175997535821792,
+ "icc_within_country": 0.1286687065013402,
+ "reliability_of_3_windows_within_country": 0.30700281047248035,
+ "models": {
+  "unmarked_margin_0s_within_country": {
+   "crossings": 51,
+   "ratio_without_facility": 4.813639796107408,
+   "p": 0.03852067423115242
+  },
+  "unmarked_margin_0s_within_segment": {
+   "crossings": 51,
+   "ratio_without_facility": 3.1449763442401215,
+   "p": 0.24531768153130584
+  },
+  "marked_margin_0s_within_country": {
+   "crossings": 223,
+   "ratio_without_facility": 0.07004693063955864,
+   "p": 5.960835187314603e-19
+  },
+  "marked_margin_0s_within_segment": {
+   "crossings": 223,
+   "ratio_without_facility": 0.06921382855102959,
+   "p": 1.4146194604502992e-13
+  },
+  "unmarked_margin_5s_within_country": {
+   "crossings": 102,
+   "ratio_without_facility": 3.6112779029246114,
+   "p": 0.00837364306872496
+  },
+  "unmarked_margin_5s_within_segment": {
+   "crossings": 102,
+   "ratio_without_facility": 2.1181850209341246,
+   "p": 0.2007955026682987
+  },
+  "marked_margin_5s_within_country": {
+   "crossings": 521,
+   "ratio_without_facility": 0.09208103668707097,
+   "p": 2.9870902536709456e-30
+  },
+  "marked_margin_5s_within_segment": {
+   "crossings": 521,
+   "ratio_without_facility": 0.1133816059041771,
+   "p": 4.2907013135277655e-17
+  },
+  "unmarked_margin_15s_within_country": {
+   "crossings": 200,
+   "ratio_without_facility": 2.7602754737253057,
+   "p": 0.0013261675660154596
+  },
+  "unmarked_margin_15s_within_segment": {
+   "crossings": 200,
+   "ratio_without_facility": 1.9808781644943942,
+   "p": 0.04801891449938353
+  },
+  "marked_margin_15s_within_country": {
+   "crossings": 1108,
+   "ratio_without_facility": 0.15983211557292393,
+   "p": 5.297058132993481e-32
+  },
+  "marked_margin_15s_within_segment": {
+   "crossings": 1108,
+   "ratio_without_facility": 0.2234422310905114,
+   "p": 1.1781675146706178e-13
+  },
+  "unmarked_margin_30s_within_country": {
+   "crossings": 333,
+   "ratio_without_facility": 2.2509536148259395,
+   "p": 0.0003471271152196211
+  },
+  "unmarked_margin_30s_within_segment": {
+   "crossings": 333,
+   "ratio_without_facility": 1.8104435218159927,
+   "p": 0.02061288255576251
+  },
+  "marked_margin_30s_within_country": {
+   "crossings": 2012,
+   "ratio_without_facility": 0.2598083324635909,
+   "p": 1.6524841567462096e-27
+  },
+  "marked_margin_30s_within_segment": {
+   "crossings": 2012,
+   "ratio_without_facility": 0.41693184051510757,
+   "p": 4.530778599826401e-08
+  }
+ }
+}

@@ -1,0 +1,235 @@
+{
+ "variance_split": {
+  "countries": 60,
+  "dropped": [
+   "Cambodia",
+   "Gambia",
+   "Hong Kong",
+   "Syria",
+   "Taiwan",
+   "United Arab Emirates",
+   "Venezuela"
+  ],
+  "ols_r2_all_five": 0.608,
+  "ols_r2_alone": {
+   "streets": 0.505,
+   "income": 0.504,
+   "urbanisation": 0.209,
+   "road_deaths": 0.23,
+   "trust": 0.21
+  },
+  "ols_shapley_share_of_variance": {
+   "streets": 0.225,
+   "income": 0.213,
+   "urbanisation": 0.053,
+   "road_deaths": 0.061,
+   "trust": 0.055
+  },
+  "ols_shapley_share_of_explained": {
+   "streets": 0.37,
+   "income": 0.35,
+   "urbanisation": 0.088,
+   "road_deaths": 0.101,
+   "trust": 0.09
+  },
+  "nb_alpha_null": 1.081,
+  "nb_alpha_all_five": 0.378,
+  "nb_shapley_share_of_alpha": {
+   "streets": 0.256,
+   "income": 0.199,
+   "urbanisation": 0.055,
+   "road_deaths": 0.074,
+   "trust": 0.067
+  }
+ },
+ "trust_after_streets": {
+  "per_10_points_trust": {
+   "ratio": 0.985,
+   "ci95": [
+    0.876,
+    1.107
+   ],
+   "p": 0.7943
+  },
+  "streets_per_10_points": {
+   "ratio": 1.377,
+   "ci95": [
+    1.197,
+    1.585
+   ],
+   "p": 8.085e-06
+  }
+ },
+ "below_streets": [
+  [
+   "Taiwan",
+   0.0
+  ],
+  [
+   "Singapore",
+   0.124
+  ],
+  [
+   "New Zealand",
+   0.173
+  ],
+  [
+   "Australia",
+   0.194
+  ],
+  [
+   "Cyprus",
+   0.206
+  ],
+  [
+   "Ireland",
+   0.22
+  ],
+  [
+   "Thailand",
+   0.244
+  ],
+  [
+   "Belarus",
+   0.249
+  ]
+ ],
+ "above_streets": [
+  [
+   "Algeria",
+   3.989
+  ],
+  [
+   "Gambia",
+   3.887
+  ],
+  [
+   "Argentina",
+   2.208
+  ],
+  [
+   "Canada",
+   2.207
+  ],
+  [
+   "Czechia",
+   2.192
+  ],
+  [
+   "Estonia",
+   2.094
+  ],
+  [
+   "Belgium",
+   2.086
+  ],
+  [
+   "Syria",
+   2.024
+  ]
+ ],
+ "residual_vs_trust_spearman": -0.084,
+ "law": {
+  "countries": 45,
+  "n_illegal": 32,
+  "n_enforced": 22,
+  "facility_share_illegal_vs_not": [
+   0.608,
+   0.737
+  ],
+  "illegal": {
+   "rate_raw": {
+    "ratio": 0.704,
+    "ci95": [
+     0.378,
+     1.311
+    ],
+    "p": 0.2684
+   },
+   "rate_with_streets": {
+    "ratio": 1.122,
+    "ci95": [
+     0.731,
+     1.722
+    ],
+    "p": 0.5985
+   },
+   "rate_with_streets_and_controls": {
+    "ratio": 1.181,
+    "ci95": [
+     0.79,
+     1.766
+    ],
+    "p": 0.4179
+   },
+   "share_with_streets_and_controls": {
+    "ratio": 0.905,
+    "ci95": [
+     0.546,
+     1.499
+    ],
+    "p": 0.6973
+   }
+  },
+  "enforced": {
+   "rate_raw": {
+    "ratio": 0.462,
+    "ci95": [
+     0.27,
+     0.79
+    ],
+    "p": 0.004768
+   },
+   "rate_with_streets": {
+    "ratio": 0.693,
+    "ci95": [
+     0.48,
+     0.999
+    ],
+    "p": 0.04965
+   },
+   "rate_with_streets_and_controls": {
+    "ratio": 0.744,
+    "ci95": [
+     0.539,
+     1.027
+    ],
+    "p": 0.07249
+   },
+   "share_with_streets_and_controls": {
+    "ratio": 0.742,
+    "ci95": [
+     0.479,
+     1.151
+    ],
+    "p": 0.1828
+   }
+  },
+  "both_with_streets_and_controls": {
+   "illegal": {
+    "ratio": 1.528,
+    "ci95": [
+     0.991,
+     2.356
+    ],
+    "p": 0.05518
+   },
+   "enforced": {
+    "ratio": 0.634,
+    "ci95": [
+     0.445,
+     0.905
+    ],
+    "p": 0.01199
+   },
+   "streets_per_10_points": {
+    "ratio": 1.336,
+    "ci95": [
+     1.146,
+     1.558
+    ],
+    "p": 0.000209
+   }
+  }
+ }
+}

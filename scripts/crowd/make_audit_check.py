@@ -31,7 +31,8 @@ DEMAND = [("yes", "Yes"), ("no", "No"), ("unclear", "Can't tell")]
 VLM_CLASS = {"none": "none", "marked": "marked", "marked_with_refuge": "marked", "signalised": "signalised",
              "signalised_with_refuge": "signalised", "grade_separated": "other", "raised": "other"}
 
-PAGE = """<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+PAGE = """<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
 <title>Street audit check</title><style>
 body{font:14px/1.45 system-ui,sans-serif;margin:0;background:#f6f6f4;color:#222}
 header{position:sticky;top:0;background:#fff;border-bottom:1px solid #ddd;padding:10px 16px;display:flex;gap:16px;
@@ -59,7 +60,8 @@ document.querySelectorAll('input[type=radio]').forEach(r=>{const[id,q]=r.name.sp
 if(v[q]===r.value)r.checked=true;r.onchange=()=>{a[id]=a[id]||{};a[id][q]=r.value;save();count()}});
 const rater=document.getElementById('rater');try{rater.value=localStorage.getItem(KEY+'-rater')||''}catch(e){}
 rater.oninput=()=>{try{localStorage.setItem(KEY+'-rater',rater.value)}catch(e){}};
-document.getElementById('export').onclick=()=>{const rows=[['window_id','rater','crossing_facility','crossing_demand']];
+document.getElementById('export').onclick=()=>{
+const rows=[['window_id','rater','crossing_facility','crossing_demand']];
 document.querySelectorAll('.w').forEach(c=>{const v=a[c.id]||{};rows.push([c.id,rater.value,v.q1||'',v.q2||''])});
 const blob=new Blob([rows.map(r=>r.join(',')).join('\\n')],{type:'text/csv'});const l=document.createElement('a');
 l.href=URL.createObjectURL(blob);l.download='audit_check_'+(rater.value||'rater').replace(/\\W+/g,'_')+'.csv';l.click()};
@@ -95,8 +97,8 @@ def sample(arguments: argparse.Namespace) -> None:
                 row["vlm_demand"] = "yes" if answer["crossing"]["crossing_demand"] else "no"
                 by_country[row["country"]].append(row)
     rng = random.Random(arguments.seed)
-    rows = [r for c in sorted(by_country) for r in rng.sample(by_country[c], min(arguments.per_country,
-                                                                                  len(by_country[c])))]
+    rows = [r for c in sorted(by_country)
+            for r in rng.sample(by_country[c], min(arguments.per_country, len(by_country[c])))]
     rng.shuffle(rows)
     for number, row in enumerate(rows, start=1):
         row["window_id"] = f"w{number:03d}"
@@ -105,7 +107,8 @@ def sample(arguments: argparse.Namespace) -> None:
         writer = csv.DictWriter(handle, fieldnames=["window_id", *list(rows[0])[:-1]])
         writer.writeheader()
         writer.writerows(rows)
-    print(f"{len(rows)} windows from {len(by_country)} countries; VLM classes {Counter(r['vlm_facility'] for r in rows)}")
+    classes = Counter(r["vlm_facility"] for r in rows)
+    print(f"{len(rows)} windows from {len(by_country)} countries; VLM classes {classes}")
 
 
 def page(arguments: argparse.Namespace) -> None:
@@ -120,7 +123,8 @@ def page(arguments: argparse.Namespace) -> None:
         images = "".join(f'<img loading="lazy" src="frames/{row["clip_id"]}/{f.name}" alt="">' for f in frames)
         wid = row["window_id"]
         blocks.append(f'<section class="w" id="{wid}"><b>{wid}</b><div class="frames">{images}</div>'
-                      f'<div class="q"><b>1. Purpose-built pedestrian crossing in view?</b>{radio(wid, "q1", FACILITY)}'
+                      f'<div class="q"><b>1. Purpose-built pedestrian crossing in view?</b>'
+                      f'{radio(wid, "q1", FACILITY)}'
                       f'</div><div class="q"><b>2. Would people walking here need to cross this road?</b>'
                       f'{radio(wid, "q2", DEMAND)}</div></section>')
     (arguments.output / "index.html").write_text(PAGE.replace("@@WINDOWS@@", "\n".join(blocks)), encoding="utf-8")
@@ -154,14 +158,16 @@ def score(arguments: argparse.Namespace) -> None:
                   if answers[w]["crossing_demand"] in ("yes", "no")]
         result["demand_kappa"], result["demand_agreement"], _ = (round(x, 3) for x in kappa(demand))
         # How the VLM's "none" holds up: of the windows the VLM codes without a facility, the share the rater agrees.
-        coded_none = [w for w in answers if vlm[w]["vlm_facility"] == "none" and answers[w]["crossing_facility"] != "unclear"]
+        coded_none = [w for w in answers
+                      if vlm[w]["vlm_facility"] == "none" and answers[w]["crossing_facility"] != "unclear"]
         result["vlm_none_confirmed"] = round(sum(answers[w]["crossing_facility"] == "none" for w in coded_none)
                                              / max(len(coded_none), 1), 3)
         report[f"{name} vs VLM"] = result
     names = list(raters)
     for i, left in enumerate(names):
         for right in names[i + 1:]:
-            report[f"{left} vs {right}"] = compare(raters[left], raters[right], "crossing_facility", "crossing_facility")
+            report[f"{left} vs {right}"] = compare(raters[left], raters[right],
+                                                   "crossing_facility", "crossing_facility")
     print(json.dumps(report, indent=1))
 
 

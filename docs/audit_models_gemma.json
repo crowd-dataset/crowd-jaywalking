@@ -1,0 +1,350 @@
+{
+ "windows_answered": 8509,
+ "segment": {
+  "n": 2901,
+  "ratio_all_vs_none": 0.9762340502492958,
+  "p": 0.8969066775390989
+ },
+ "city": {
+  "n": 148,
+  "countries": 67,
+  "spearman": 0.6287066796138602,
+  "p_spearman": 1.1750934697766308e-17,
+  "ratio_per_10_points": 1.5485347539021401,
+  "p": 1.190723369468044e-11
+ },
+ "city_controlled": {
+  "controls": {
+   "n": 140,
+   "countries": 64,
+   "ratio_per_10_points": 1.3580764962612972,
+   "p": 5.796275285723993e-12,
+   "controls": {
+    "log_population": {
+     "coefficient": -0.07791177074413173,
+     "p": 0.08695488387595308
+    },
+    "log_people_per_hour": {
+     "coefficient": 1.1600238556202425,
+     "p": 1.3650824827915362e-44
+    },
+    "wide_road": {
+     "coefficient": 0.47974816179595786,
+     "p": 0.08096007124416994
+    },
+    "motorway": {
+     "coefficient": -0.8515153669876387,
+     "p": 0.3387761206805223
+    },
+    "transit": {
+     "coefficient": -1.3349883480011489,
+     "p": 0.022996056103905985
+    },
+    "urban": {
+     "coefficient": 1.2464153590445728,
+     "p": 0.1511674873024334
+    },
+    "log_gdp": {
+     "coefficient": -0.023932350460488055,
+     "p": 0.8045846626708384
+    },
+    "urban_pct": {
+     "coefficient": 0.0028155241943199766,
+     "p": 0.3720723353393329
+    },
+    "traffic_mortality": {
+     "coefficient": 0.01911694300992659,
+     "p": 0.03809849191682192
+    }
+   }
+  },
+  "controls_with_gmp": {
+   "n": 85,
+   "countries": 55,
+   "ratio_per_10_points": 1.3645043243228288,
+   "p": 1.986281862748517e-06,
+   "controls": {
+    "log_population": {
+     "coefficient": -0.19689330982190895,
+     "p": 0.014155528422558641
+    },
+    "log_people_per_hour": {
+     "coefficient": 1.2407296068529396,
+     "p": 9.542839967487066e-20
+    },
+    "wide_road": {
+     "coefficient": 0.8241051630710075,
+     "p": 0.04414117751728198
+    },
+    "motorway": {
+     "coefficient": -1.6695081682992152,
+     "p": 0.12860770488750103
+    },
+    "transit": {
+     "coefficient": -1.3353148971296076,
+     "p": 0.058093422237356356
+    },
+    "urban": {
+     "coefficient": 0.2606038963333064,
+     "p": 0.8208624418236505
+    },
+    "log_gdp": {
+     "coefficient": -0.024392964674188073,
+     "p": 0.8847881922724887
+    },
+    "urban_pct": {
+     "coefficient": 0.002297594083930075,
+     "p": 0.6336678400103632
+    },
+    "traffic_mortality": {
+     "coefficient": 0.01551275559386608,
+     "p": 0.4155710010756921
+    },
+    "log_gmp_per_person": {
+     "coefficient": -0.1318495441302748,
+     "p": 0.12070982884704069
+    }
+   }
+  },
+  "within_country": {
+   "n": 127,
+   "countries": 46,
+   "ratio_per_10_points": 1.1274047834787124,
+   "p": 0.0834180900943501
+  },
+  "within_country_with_city_controls": {
+   "n": 127,
+   "countries": 46,
+   "ratio_per_10_points": 1.1894270233163342,
+   "p": 0.004603245847965224
+  }
+ },
+ "country": {
+  "n": 67,
+  "spearman": 0.7058295338121043,
+  "p_spearman": 2.547908301983897e-11,
+  "ratio_per_10_points": 1.7133930624635911,
+  "p": 4.579005082415333e-31,
+  "controlled_n": 64,
+  "controlled_ratio_per_10_points": 1.365521434350426,
+  "controlled_p": 2.9471059308310768e-05,
+  "controls_p": {
+   "log_gdp": 9.974258772467551e-05,
+   "urban_pct": 0.11218169719707334,
+   "traffic_mortality": 0.2586045479781297
+  },
+  "audit_vs_marking_check_spearman": 0.8472567276087303,
+  "audit_vs_marking_check_p": 1.6002548886876673e-19
+ },
+ "robustness": {
+  "country_per_tracked": {
+   "n": 67,
+   "ratio_per_10_points": 1.60867418446765,
+   "p": 6.572657248273084e-42
+  },
+  "country_per_detected": {
+   "n": 67,
+   "ratio_per_10_points": 1.840486830226472,
+   "p": 5.786610847200489e-55
+  },
+  "country_hours_with_people_per_hour": {
+   "n": 67,
+   "ratio_per_10_points": 1.6086956335155251,
+   "p": 1.4655361859614528e-41,
+   "people_per_hour_p": 4.439745988208327e-21
+  },
+  "city_per_tracked": {
+   "n": 148,
+   "ratio_per_10_points": 1.525653597119977,
+   "p": 3.79897741287801e-46
+  },
+  "city_per_detected": {
+   "n": 148,
+   "ratio_per_10_points": 1.7176664121963163,
+   "p": 1.4135673778092695e-49
+  },
+  "city_hours_with_people_per_hour": {
+   "n": 148,
+   "ratio_per_10_points": 1.5224208571144247,
+   "p": 2.9147022076600677e-47,
+   "people_per_hour_p": 5.053985920082391e-37
+  },
+  "country_per_detected_controlled": {
+   "n": 64,
+   "ratio_per_10_points": 1.6434729364360139,
+   "p": 1.5962749834149156e-16
+  },
+  "without_top_3": {
+   "countries": [
+    "Gambia",
+    "Algeria",
+    "Syria"
+   ],
+   "country": {
+    "n": 64,
+    "ratio_per_10_points": 1.5641938938202409,
+    "p": 1.4181023507603742e-22
+   },
+   "controlled": {
+    "n": 61,
+    "ratio_per_10_points": 1.2983498147776076,
+    "p": 0.00021693306828055205
+   },
+   "city": {
+    "n": 141,
+    "ratio_per_10_points": 1.4220374906157156,
+    "p": 3.200463301246049e-09
+   }
+  },
+  "leave_one_country_out_country": {
+   "lowest": {
+    "without": "Gambia",
+    "n": 66,
+    "ratio_per_10_points": 1.6590880807586816,
+    "p": 5.435238111309001e-28
+   },
+   "highest": {
+    "without": "France",
+    "n": 66,
+    "ratio_per_10_points": 1.7394549783212943,
+    "p": 2.8730468777959726e-31
+   },
+   "largest_p": {
+    "without": "Gambia",
+    "n": 66,
+    "ratio_per_10_points": 1.6590880807586816,
+    "p": 5.435238111309001e-28
+   }
+  },
+  "leave_one_country_out_controlled": {
+   "lowest": {
+    "without": "Algeria",
+    "n": 63,
+    "ratio_per_10_points": 1.2729221461469444,
+    "p": 0.0007532400429616786
+   },
+   "highest": {
+    "without": "Singapore",
+    "n": 63,
+    "ratio_per_10_points": 1.3935349942646829,
+    "p": 9.021434241205206e-06
+   },
+   "largest_p": {
+    "without": "Algeria",
+    "n": 63,
+    "ratio_per_10_points": 1.2729221461469444,
+    "p": 0.0007532400429616786
+   }
+  },
+  "leave_one_continent_out": {
+   "Africa": {
+    "countries_left_out": 6,
+    "country": {
+     "n": 61,
+     "ratio_per_10_points": 1.586148507460838,
+     "p": 1.5832027108058472e-20
+    },
+    "controlled": {
+     "n": 58,
+     "ratio_per_10_points": 1.261875695563753,
+     "p": 0.0024023285922299847
+    },
+    "city": {
+     "n": 130,
+     "ratio_per_10_points": 1.4593268651923517,
+     "p": 2.3941768735337646e-07
+    }
+   },
+   "Asia": {
+    "countries_left_out": 24,
+    "country": {
+     "n": 43,
+     "ratio_per_10_points": 1.6724541109548134,
+     "p": 1.6423029446430114e-18
+    },
+    "controlled": {
+     "n": 42,
+     "ratio_per_10_points": 1.3379861453865864,
+     "p": 0.0007244007196044727
+    },
+    "city": {
+     "n": 96,
+     "ratio_per_10_points": 1.4910218837312195,
+     "p": 4.652082941359753e-06
+    }
+   },
+   "Europe": {
+    "countries_left_out": 28,
+    "country": {
+     "n": 39,
+     "ratio_per_10_points": 2.0225770385575235,
+     "p": 2.6326522548046245e-27
+    },
+    "controlled": {
+     "n": 36,
+     "ratio_per_10_points": 1.6885341989346205,
+     "p": 1.6742124509444596e-07
+    },
+    "city": {
+     "n": 92,
+     "ratio_per_10_points": 1.6540663534314388,
+     "p": 4.402091094107937e-08
+    }
+   },
+   "North America": {
+    "countries_left_out": 3,
+    "country": {
+     "n": 64,
+     "ratio_per_10_points": 1.7095674373677532,
+     "p": 1.7875843919338743e-29
+    },
+    "controlled": {
+     "n": 61,
+     "ratio_per_10_points": 1.3624493437602696,
+     "p": 4.301588675943306e-05
+    },
+    "city": {
+     "n": 140,
+     "ratio_per_10_points": 1.6105560556356768,
+     "p": 1.79525796717131e-14
+    }
+   },
+   "Oceania": {
+    "countries_left_out": 2,
+    "country": {
+     "n": 65,
+     "ratio_per_10_points": 1.7134602456257713,
+     "p": 4.646228286985579e-32
+    },
+    "controlled": {
+     "n": 62,
+     "ratio_per_10_points": 1.3947842653520905,
+     "p": 6.619301337282522e-06
+    },
+    "city": {
+     "n": 142,
+     "ratio_per_10_points": 1.56022552845041,
+     "p": 6.869581659231085e-12
+    }
+   },
+   "South America": {
+    "countries_left_out": 4,
+    "country": {
+     "n": 63,
+     "ratio_per_10_points": 1.7340712126412,
+     "p": 2.7923980083087264e-30
+    },
+    "controlled": {
+     "n": 61,
+     "ratio_per_10_points": 1.357600584229994,
+     "p": 9.554726680950149e-05
+    },
+    "city": {
+     "n": 140,
+     "ratio_per_10_points": 1.5588904108173054,
+     "p": 1.1384762270157582e-11
+    }
+   }
+  }
+ }
+}

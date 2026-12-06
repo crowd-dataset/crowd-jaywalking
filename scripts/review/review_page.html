@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Street video review</title>
+<style>
+:root{--bg:#f6f6f4;--card:#fff;--ink:#1f2328;--muted:#5b6470;--line:#d9dcdf;--accent:#1d4ed8;--accent-soft:#e6edfd;
+--done:#2a7d4f;--warn:#a3540b}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+header{position:sticky;top:0;z-index:3;background:var(--card);border-bottom:1px solid var(--line);
+padding:10px 16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+header h1{font-size:16px;margin:0}
+header .grow{flex:1}
+.bar{height:6px;background:var(--line);border-radius:3px;overflow:hidden;width:160px}
+.bar i{display:block;height:100%;background:var(--done)}
+main{max-width:1180px;margin:0 auto;padding:16px}
+button{font:inherit;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:8px;
+padding:8px 14px;cursor:pointer}
+button:hover{border-color:var(--accent)}
+button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+button:disabled{opacity:.45;cursor:default}
+.tasks{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px;margin-top:16px}
+.task{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px}
+.task h2{margin:0 0 6px;font-size:18px}
+.task p{margin:0 0 12px;color:var(--muted)}
+.where{color:var(--muted);margin:0 0 10px}
+.video{background:#111;border-radius:8px;overflow:hidden;margin-bottom:8px}
+.video video{display:block;width:100%;max-height:62vh;background:#111}
+.vctl{display:flex;gap:8px;align-items:center;margin:0 0 12px;flex-wrap:wrap}
+.pics{margin:6px 0 4px;color:var(--muted);font-size:13px}
+.frames{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:8px}
+figure{margin:0}
+figure img{width:100%;aspect-ratio:16/9;object-fit:contain;border-radius:6px;cursor:zoom-in;display:block;
+background:#2b2b2b}
+figcaption{font-size:12px;color:var(--muted)}
+.q{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin-top:12px}
+.q b{display:block;margin-bottom:8px}
+.choices{display:flex;flex-wrap:wrap;gap:8px}
+.choices button.on{background:var(--accent-soft);border-color:var(--accent);color:var(--accent);font-weight:600}
+textarea{width:100%;font:inherit;border:1px solid var(--line);border-radius:8px;padding:8px;min-height:56px}
+.nav{display:flex;gap:8px;align-items:center;margin-top:14px;flex-wrap:wrap}
+.nav .grow{flex:1}
+.status{font-size:13px;color:var(--muted)}
+.status.err{color:var(--warn)}
+.hidden{display:none}
+#big{position:fixed;inset:0;background:rgba(0,0,0,.88);display:none;align-items:center;justify-content:center;z-index:9}
+#big img{max-width:97vw;max-height:95vh}
+.help{color:var(--muted);font-size:13px}
+details.guide{background:var(--accent-soft);border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin:0 0 12px}
+details.guide summary{cursor:pointer;font-weight:600}
+details.guide ul{margin:8px 0 0;padding-left:20px}details.guide li{margin:4px 0}
+.intro ul{padding-left:20px}.intro li{margin:4px 0}
+</style></head><body>
+<header><h1 id="title">Street video review</h1><span class="grow"></span>
+<span id="count" class="status"></span><span class="bar"><i id="fill" style="width:0"></i></span>
+<button id="home" class="hidden">All tasks</button></header>
+<main id="main"><p class="status">Loading…</p></main>
+<div id="big"><img alt=""></div>
+<script>
+const K = new URLSearchParams(location.search).get('k') || '';
+const PENDING = 'jaywalking-review-pending-' + K.slice(0, 6);
+let D = null, A = {}, check = null, pos = 0;
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
+const api = p => p + (p.includes('?') ? '&' : '?') + 'k=' + encodeURIComponent(K);
+
+function complete(c, e) {
+  if (!e) return false;
+  if (c === 'claims' && (e.q1 === 'no' || e.q1 === 'unclear')) return true;
+  return !!e.q1 && !!e.q2;
+}
+function doneCount(c) { return D.items[c].filter(i => complete(c, A[c][i.id])).length; }
+function firstOpen(c) { const k = D.items[c].findIndex(i => !complete(c, A[c][i.id])); return k < 0 ? 0 : k; }
+
+function readPending() { try { return JSON.parse(localStorage.getItem(PENDING) || '[]'); } catch (e) { return []; } }
+function writePending(list) { try { localStorage.setItem(PENDING, JSON.stringify(list)); } catch (e) {} }
+
+async function post(body) {
+  const r = await fetch(api('/api/answer'), {method: 'POST', headers: {'Content-Type': 'application/json'},
+                                            body: JSON.stringify(body)});
+  if (!r.ok) throw new Error('HTTP ' + r.status);
+  return (await r.json()).saved;
+}
+async function save(fields) {
+  const body = {check, item: D.items[check][pos].id, ...fields};
+  A[check][body.item] = {...(A[check][body.item] || {}), ...fields};
+  refresh();
+  try {
+    await post(body);
+    setStatus('Saved', false);
+  } catch (e) {
+    writePending([...readPending(), body]);
+    setStatus('Not saved yet (connection); it will be sent when the page can reach the server.', true);
+  }
+}
+async function flushPending() {
+  const list = readPending(), left = [];
+  for (const b of list) { try { await post(b); } catch (e) { left.push(b); } }
+  writePending(left);
+}
+function setStatus(text, err) { const s = $('#save'); if (s) { s.textContent = text; s.className = 'status' + (err ? ' err' : ''); } }
+
+function header() {
+  const home = !check;
+  $('#home').classList.toggle('hidden', home);
+  $('#title').textContent = home ? 'Street video review' : D.checks[check].title;
+  $('.bar').classList.toggle('hidden', home);
+  if (home) { $('#count').textContent = ''; return; }
+  const n = D.items[check].length, d = doneCount(check);
+  $('#count').textContent = `${d} of ${n} answered`;
+  $('#fill').style.width = (100 * d / n) + '%';
+}
+
+function renderHome() {
+  check = null; header();
+  $('#main').innerHTML = `<div class="intro"><p>Thank you for helping. We test whether a computer correctly
+    reads dashcam videos from cities around the world. You see what the computer looked at and answer two short
+    questions per item; we compare your answers with the computer's.</p>
+    <ul><li>There are two tasks, A and B. Do them in any order, and stop and come back whenever you like: every answer
+    is saved at once, and this link brings you back to where you stopped.</li>
+    <li>Each task opens with its instructions. Please read them once before the first item; you can open them again
+    on every item (&ldquo;How to answer&rdquo;).</li>
+    <li>Answer from the video and pictures only. There is no expected answer, and Can't tell is fine when you really
+    can't see it.</li>
+    <li>Use the comment box for anything odd (the video does not play, the box is on the wrong person, you were
+    unsure between two answers).</li>
+    <li>Please work on your own and do not discuss items with the other reviewer until you have both finished.</li>
+    <li>This link is personal; please do not share it.</li></ul></div><div class="tasks">` +
+    Object.entries(D.checks).map(([c, s]) => {
+      const n = D.items[c].length, d = doneCount(c);
+      return `<div class="task"><h2>${esc(s.title)}</h2><p>${esc(s.intro)}</p>
+        <p><b>${d} of ${n}</b> answered</p>
+        <button class="primary" data-check="${c}">${d === 0 ? 'Start' : d === n ? 'Look again' : 'Continue'}</button></div>`;
+    }).join('') + '</div>';
+  document.querySelectorAll('[data-check]').forEach(b => b.onclick = () => {
+    check = b.dataset.check; pos = firstOpen(check); render(true);
+  });
+}
+
+// After an answer: mark the chosen buttons and update the counter, without redrawing (the video keeps playing).
+function refresh() {
+  header();
+  const e = A[check][D.items[check][pos].id] || {};
+  document.querySelectorAll('.choices button').forEach(b => b.classList.toggle('on', e[b.dataset.q] === b.dataset.v));
+  if (check === 'claims') {
+    const q2 = document.querySelector('.choices button[data-q="q2"]').closest('.q');
+    q2.classList.toggle('hidden', e.q1 === 'no' || e.q1 === 'unclear');
+  }
+}
+
+function render(scroll) {
+  if (!check) return renderHome();
+  header();
+  const spec = D.checks[check], items = D.items[check], it = items[pos], e = A[check][it.id] || {};
+  const imgs = it.images.map((p, k) => `<figure><img src="${api('/img/' + p)}" alt="${esc(spec.labels[k] || '')}">
+      <figcaption>${esc(spec.labels[k] || '')}</figcaption></figure>`).join('');
+  const qs = Object.entries(spec.questions).map(([q, s]) => {
+    const skip = check === 'claims' && q === 'q2' && (e.q1 === 'no' || e.q1 === 'unclear');
+    return `<div class="q${skip ? ' hidden' : ''}"><b>${q === 'q1' ? '1' : '2'}. ${esc(s.text)}</b><div class="choices">` +
+      s.answers.map(([v, t]) => `<button data-q="${q}" data-v="${v}" class="${e[q] === v ? 'on' : ''}">${esc(t)}</button>`).join('') +
+      '</div></div>';
+  }).join('');
+  const vid = it.video ? `<div class="video"><video id="vid" src="${api('/video/' + it.video)}" autoplay loop muted
+      playsinline controls preload="auto"></video></div>
+    <div class="vctl"><button id="replay">Replay</button><button id="slow">Half speed</button>
+      <span class="help">The video repeats. ${check === 'claims' ? 'The person is in the red box.' : ''}</span></div>
+    <p class="pics">The same scene as still pictures:</p>` : '';
+  const guide = `<details class="guide"${doneCount(check) < 3 ? ' open' : ''}><summary>How to answer</summary>
+    <p style="margin:8px 0 0">${esc(spec.intro)}</p><ul>${spec.guide.map(g => `<li>${esc(g)}</li>`).join('')}</ul></details>`;
+  $('#main').innerHTML = `${guide}<p class="where">Item ${pos + 1} of ${items.length} &middot; ${esc(it.city)}, ${esc(it.country)}</p>
+    ${vid}<div class="frames">${imgs}</div>${qs}
+    <div class="q"><b>Comment (optional)</b><textarea id="comment" maxlength="2000">${esc(e.comment || '')}</textarea></div>
+    <div class="nav"><button id="prev">&larr; Back</button><button id="next" class="primary">Next &rarr;</button>
+    <button id="open">Next unanswered</button><span class="grow"></span><span id="save" class="status"></span></div>
+    <p class="help">Click a picture to enlarge it (click again to close). Keys: &larr; and &rarr; to move between items.</p>`;
+  const v = $('#vid');
+  if (v) {
+    $('#replay').onclick = () => { v.currentTime = 0; v.play(); };
+    $('#slow').onclick = () => { v.playbackRate = v.playbackRate === 1 ? 0.5 : 1;
+      $('#slow').textContent = v.playbackRate === 1 ? 'Half speed' : 'Normal speed'; };
+  }
+  document.querySelectorAll('.choices button').forEach(b => b.onclick = () => save({[b.dataset.q]: b.dataset.v}));
+  const c = $('#comment');
+  c.onchange = () => save({comment: c.value});
+  $('#prev').disabled = pos === 0;
+  $('#prev').onclick = () => go(pos - 1);
+  $('#next').disabled = pos === items.length - 1;
+  $('#next').onclick = () => go(pos + 1);
+  $('#open').onclick = () => go(firstOpen(check));
+  document.querySelectorAll('.frames img').forEach(i => i.onclick = () => {
+    $('#big').firstElementChild.src = i.src; $('#big').style.display = 'flex'; });
+  // load the next item's pictures in the background
+  (items[pos + 1] || {images: []}).images.forEach(p => { new Image().src = api('/img/' + p); });
+  if (scroll) window.scrollTo(0, 0);
+}
+function go(k) {
+  const c = $('#comment');
+  if (c && c.value !== ((A[check][D.items[check][pos].id] || {}).comment || '')) save({comment: c.value});
+  pos = Math.max(0, Math.min(D.items[check].length - 1, k));
+  render(true);
+}
+$('#big').onclick = () => { $('#big').style.display = 'none'; };
+$('#home').onclick = () => renderHome();
+document.addEventListener('keydown', ev => {
+  if (!check || ev.target.tagName === 'TEXTAREA') return;
+  if (ev.key === 'ArrowRight') go(pos + 1);
+  if (ev.key === 'ArrowLeft') go(pos - 1);
+  if (ev.key === 'Escape') $('#big').style.display = 'none';
+});
+
+(async () => {
+  try {
+    const r = await fetch(api('/api/items'));
+    if (!r.ok) throw new Error(await r.text());
+    D = await r.json();
+    await flushPending();
+    A = await (await fetch(api('/api/answers'))).json();
+    renderHome();
+  } catch (e) {
+    $('#main').innerHTML = `<p>${esc(e.message || 'This link is not valid. Please use the link you were sent.')}</p>`;
+  }
+})();
+</script></body></html>

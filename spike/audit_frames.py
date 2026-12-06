@@ -1,7 +1,8 @@
 """Cut the five frames of each audit window (scripts/crowd/sample_audit_windows.py) from the CROWD videos.
 
 Each frame is read from the file server by byte ranges (ffmpeg seeks in the video over HTTP), so only a few
-MB per window travel; a video that cannot be read that way is downloaded once instead. Frames are written at 2, 4, 6, 8 and 10 s into the window (as
+MB per window travel; a video that cannot be read that way is downloaded once instead. Frames are written at 2,
+4, 6, 8 and 10 s into the window (as
 frame_002.jpg ... frame_010.jpg, longer side at most 1280 px, like vlm-street-audit's snippets), and a downloaded
 video is deleted. A window whose five frames exist is skipped, so a restarted job goes on where it stopped. Videos are
 handled by --workers processes at once; --shard/--shards split the videos between several jobs, and each
@@ -138,7 +139,9 @@ def main() -> None:
                 log.flush()
             if n % 50 == 0:
                 print(f"{n} of {len(jobs)} videos", flush=True)
-    (arguments.frames.parent / f"frames_done_{arguments.shard}_of_{arguments.shards}").touch()
+    # The marker carries the window list's suffix (audit_windows_<run>.csv -> frames_done_<run>_...).
+    run = arguments.windows.stem.removeprefix("audit_windows")
+    (arguments.frames.parent / f"frames_done{run}_{arguments.shard}_of_{arguments.shards}").touch()
     print("FRAMES_DONE", flush=True)
 
 

@@ -92,7 +92,10 @@ def summary(args) -> None:
                                   "ci95": [round(low, 4), round(high, 4)],
                                   "new_answers": {v: sum(1 for _, y in pairs if y == v)
                                                   for v in sorted({str(y) for _, y in pairs})}}
-    key = (lambda a: (a["run"], a["video_key"], int(a["person_id"])))
+
+    def key(a):
+        return a["run"], a["video_key"], int(a["person_id"])
+
     agree("crossing check", [(stored[key(a)]["crossing"], a["crossing"]) for a in ok])
     for f in FIELDS:
         agree(f"{f} (all)", [(stored[key(a)][f], (a.get("context") or {}).get(f)) for a in ok])

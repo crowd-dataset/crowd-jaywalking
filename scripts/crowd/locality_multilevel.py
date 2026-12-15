@@ -93,12 +93,12 @@ def build(segments: pd.DataFrame, windows: pd.DataFrame, predictor: str, audited
     countries = sorted(loc.country.unique())
     cidx = {c: i for i, c in enumerate(countries)}
     lidx = {(r.country, r.locality): i for i, r in enumerate(loc.itertuples())}
-    seg = seg[[(c, l) in lidx for c, l in zip(seg.country, seg.locality)]].reset_index(drop=True)
+    seg = seg[[(c, place) in lidx for c, place in zip(seg.country, seg.locality)]].reset_index(drop=True)
     audit = seg.groupby(["country", "locality"]).agg(windows=("n", "sum"), k=("k", "sum"))
     loc = loc.join(audit, on=["country", "locality"]).fillna({"windows": 0, "k": 0})
     return {"loc": loc, "countries": countries,
             "loc_country": jnp.array(loc.country.map(cidx).to_numpy()),
-            "seg_loc": jnp.array([lidx[(c, l)] for c, l in zip(seg.country, seg.locality)]),
+            "seg_loc": jnp.array([lidx[(c, place)] for c, place in zip(seg.country, seg.locality)]),
             "seg_n": jnp.array(seg.n.to_numpy(float)), "seg_k": jnp.array(seg.k.to_numpy(float)),
             "y": jnp.array(loc.unmarked.to_numpy(float)), "n": jnp.array(loc.judged.to_numpy(float)),
             "log_hours": jnp.array(np.log(loc.hours.to_numpy(float))),

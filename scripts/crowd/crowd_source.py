@@ -132,6 +132,10 @@ class SegmentVideo:
     requested_start_second: int
     requested_end_second: int
     effective_end_second: float
+    # How the frames were chosen: {"mode": "index"} (frame round(start x average rate) and the next ones, as in the
+    # runs reported so far) or {"mode": "time", "rate": r, "helper_commit": ...} (box frame-count k of the segment
+    # is the upload's frame at start + (k - 1) / r; scripts/core/box_timing.py). In time mode source_fps is r.
+    timing: dict[str, Any] | None = None
 
 
 def _literal_list(value: str, field: str, row_number: int) -> list[Any]:
@@ -712,17 +716,42 @@ def probe_video(path: Path) -> tuple[float, int, int, int]:
     return fps, frames, width, height
 
 
+def _timing_record(destination: Path) -> Path:
+    return destination.with_name(destination.stem + ".timing.json")
+
+
+def segment_timing_mode(destination: Path) -> str:
+    """The mode a cached segment video was made in; a clip without the record was made by frame index."""
+    import json
+
+    record = _timing_record(destination)
+    if not record.is_file():
+        return "index"
+    try:
+        return str(json.loads(record.read_text(encoding="utf-8")).get("mode", "index"))
+    except ValueError:
+        return "unknown"
+
+
 def extract_video_segment(
     source: Path,
     destination: Path,
     start_second: int,
     end_second: int,
     end_margin_seconds: float,
+    timing: str = "time",
 ) -> SegmentVideo:
-    """Extract one mapped interval with OpenCV using deterministic frame bounds."""
+    """Extract one mapped interval as the segment video whose frame f carries the boxes of frame-count f + 1.
 
-    import cv2
+    timing "time" (default): frame f is the upload's frame on screen at start + f / r, r the stream's nominal rate,
+    read through scripts/core/box_timing.py (the CROWD repo's timing helper), written at r: the clip CROWD's
+    detector saw. timing "index": frames round(start x average rate) onwards, counted, written at OpenCV's average
+    rate, as in the runs reported so far. A cached clip made in the other mode is cut again.
+    """
 
+    from scripts.core import box_timing
+
+    box_timing.check_mode(timing)
     if start_second < 0 or end_second <= start_second:
         raise ValueError("Segment interval must satisfy 0 <= start < end")
     if end_margin_seconds < 0:
@@ -732,12 +761,21 @@ def extract_video_segment(
     if effective_end <= float(start_second):
         effective_end = float(end_second)
 
+    if destination.is_file() and destination.stat().st_size > 0 and segment_timing_mode(destination) != timing:
+        destination.unlink()  # made in the other mode: never reused
+        _timing_record(destination).unlink(missing_ok=True)
     if destination.is_file() and destination.stat().st_size > 0:
         try:
             fps, frames, _, _ = probe_video(destination)
         except CrowdSourceError:
             destination.unlink(missing_ok=True)
         else:
+            record = None
+            if timing == "time":
+                import json
+
+                record = json.loads(_timing_record(destination).read_text(encoding="utf-8"))
+                fps = float(record["rate"])
             return SegmentVideo(
                 path=destination.resolve(),
                 source_fps=fps,
@@ -745,7 +783,13 @@ def extract_video_segment(
                 requested_start_second=start_second,
                 requested_end_second=end_second,
                 effective_end_second=effective_end,
+                timing=record or box_timing.provenance("index"),
             )
+
+    if timing == "time":
+        return _extract_by_time(source, destination, start_second, end_second, effective_end)
+
+    import cv2
 
     source_fps, source_frames, width, height = probe_video(source)
     start_frame = int(round(float(start_second) * source_fps))
@@ -792,6 +836,7 @@ def extract_video_segment(
     if written <= 0:
         temporary.unlink(missing_ok=True)
         raise CrowdSourceError(f"No frames were extracted from {source.name}.")
+    _timing_record(destination).unlink(missing_ok=True)
     temporary.replace(destination)
     probe_video(destination)
     return SegmentVideo(
@@ -801,4 +846,61 @@ def extract_video_segment(
         requested_start_second=start_second,
         requested_end_second=end_second,
         effective_end_second=effective_end,
+        timing=box_timing.provenance("index"),
+    )
+
+
+def _extract_by_time(
+    source: Path, destination: Path, start_second: int, end_second: int, effective_end: float
+) -> SegmentVideo:
+    """Time mode of extract_video_segment: frame-counts 1..N of the box file, each the frame on screen at its time."""
+    import json
+
+    import cv2
+
+    from scripts.core import box_timing
+
+    _, _, width, height = probe_video(source)
+    rate = box_timing.file_rate(source)
+    count = box_timing.frames_in(float(start_second), effective_end, rate)
+    if count <= 0:
+        raise CrowdSourceError(f"Mapped interval {start_second}-{end_second}s is outside {source.name}.")
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    temporary = destination.with_name(destination.stem + ".part" + destination.suffix)
+    frames = box_timing.BoxFrames(source, float(start_second), rate)
+    writer = cv2.VideoWriter(str(temporary), cv2.VideoWriter_fourcc(*"mp4v"), rate, (width, height))
+    written = 0
+    try:
+        if not writer.isOpened():
+            raise CrowdSourceError(f"Could not create segment video: {destination}")
+        for frame_count in range(1, count + 1):
+            image = frames.frame(frame_count)
+            if image is None:
+                break
+            if image.shape[1] != width or image.shape[0] != height:
+                image = cv2.resize(image, (width, height))
+            writer.write(image)
+            written += 1
+    except Exception:
+        writer.release()
+        frames.close()
+        temporary.unlink(missing_ok=True)
+        raise
+    writer.release()
+    frames.close()
+    if written <= 0:
+        temporary.unlink(missing_ok=True)
+        raise CrowdSourceError(f"No frames were extracted from {source.name}.")
+    record = box_timing.provenance("time", rate)
+    temporary.replace(destination)
+    _timing_record(destination).write_text(json.dumps(record), encoding="utf-8")
+    probe_video(destination)
+    return SegmentVideo(
+        path=destination.resolve(),
+        source_fps=rate,
+        output_frames=written,
+        requested_start_second=start_second,
+        requested_end_second=end_second,
+        effective_end_second=effective_end,
+        timing=record,
     )

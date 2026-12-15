@@ -66,3 +66,5 @@ outputs/
 !results/**
 results
 HANDOFF.md
+# Intermediate results of the analysis scripts (local only)
+work/

@@ -128,78 +128,90 @@ On all three JAAD splits (train, val, and test; 309 videos):
 
 Daytime footage filmed from a car, run through stages 1 and 2 with the VLM at full 16-bit precision (`vlm_quantization: null`; segments from `scripts/crowd/select_country_sample.py`, seed 0). The six-country sample fills each country to about 100 hours from its capital first (`--capitals-first`: whole source videos in random order), and only when the capital has too few hours from the next biggest cities. South Korea, Vietnam, India, Brazil, Indonesia, Poland, South Africa, Thailand, Türkiye and the United States are a random sample of about 100 hours each. The other 51 countries complete the **67-country set**: every CROWD country with at least 50 hours of daytime car footage (crowd mapping a1c18b39), each a random sample of 100 hours, or all of its footage when it has less (`select_country_sample.py --hours 100 --seed 0`, samples in `results/selection_67`). The country law (stage 3) is not used in these tables; its verdicts are [below](#stage-3-on-crowd-is-it-jaywalking-in-law). A crossing counts as
 **without zebra crossing or traffic light** (jaywalking in the table) when stage 1 finds it and the VLM confirms it as a crossing and finds neither a zebra crossing, a traffic light
-nor a crossing sign. 18,019 of the 20,962 planned segments finished (5,404 hours in 67 countries): 4,526 of 4,684 (1,538 hours) in the first 16 countries, and 13,493 of 16,278 (3,866 hours) in the 51 others, which ran on Spike (TU/e's Run:ai cluster, B200 GPUs) and the DGX Spark. The runs are merged with each segment counted once.
+nor a crossing sign. 18,019 of the 20,962 planned segments finished: 4,526 of 4,684 in the first 16 countries, and 13,493 of 16,278 in the 51 others, which ran on Spike (TU/e's Run:ai cluster, B200 GPUs) and the DGX Spark. The runs are merged with each segment counted once.
+
+**Withdrawn segments.** Of the 18,019 analysed segments, 52 (9.9 hours, 0.18% of the hours; 213 crossings at a marking, 23 unmarked) are left out of every analysis because their detection files were removed from the CROWD data set on 8 December 2026, after the runs (9 November to 2 December 2026), so that every analysed segment can be reproduced from the data set; the 15 street-audit windows drawn on them are left out too. They are listed in [`configs/excluded_segments.csv`](configs/excluded_segments.csv) and removed by `scripts/crowd/exclusions.py`, which the analysis scripts use when they read the run summaries. That leaves 17,967 segments (5,394 hours in 67 countries). With the 52 segments the estimates differ at most in the last reported digit, except one sensitivity analysis whose sample changes (the map test on the localities with more typed crossing nodes).
+
+**The final data.** All counts, rates and models in this README are the final data, which applies further rules to the 17,967 segments:
+
+* **Labels corrected where the detection files were mistimed.** In some segments the detection file had been cut from a longer one at the nominal instead of the exact frame rate, so its boxes ran three frames or more ahead of or behind the pictures. Where a comparison of boxes and pictures confirmed a corrected pairing, stage 2 judged those crossings again on correctly paired pictures, and the new labels replace the old ones (`configs/box_timing_corrected_labels.csv`).
+* **Segments that could not be paired:** 8 segments (3.5 hours) in which no pairing fitted or the video could not be read are left out (`configs/box_timing_left_out.csv`).
+* **Videos reported as played at altered speed:** the 6 videos reported during the check by hand (one analysed segment each, 2.5 hours) are left out (`configs/playback_speed_reports.csv`).
+* **Videos no longer in the footage list:** 2 videos that are no longer in the CROWD mapping, one removed by its maintainers as sped up and one without a recorded reason (0.8 hours), are left out (`configs/mapping_removed_videos.csv`).
+* **Sped-up or slowed stretches:** 79 stretches in 44 segments (1.3 hours, with 6 stage-1 crossings and 4 audit windows) in which the data set's scan of playback speed, which compares the camera clock shown in the picture with the video's time, confirmed that the video ran faster or slower than the clock, are cut out of their segments (`configs/playback_speed_stretches.csv`).
+
+The final data has 17,951 segments (5,386 hours in 67 countries): 4,513 (1,536 hours) in the first 16 countries and 13,438 (3,850 hours) in the 51 others; 85,251 crossings detected in stage 1, 60,000 at a marking, 8,009 without one, 16,847 rejected by the VLM and 395 uncertain. The rules and their lists are in `configs/final_rules.json`, which is in force (`"in_force": true`), and `scripts/crowd/exclusions.py` applies them whenever an analysis script reads the run summaries, the per-person table or the audit windows; the environment variable `CROWD_FINAL_RULES=off` reads the run as counted instead (17,967 segments). `scripts/crowd/final_data.py --output-dir <folder> --parts build` writes the effect of each rule, step by step, to `steps.csv`.
 
 | Country | Segments | Hours | Crossings detected (stage 1) | At a zebra crossing or light | Rejected by the VLM (not a crossing) | Jaywalking | Jaywalking per hour |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| China | 221 | 96.4 | 2110 | 1903 | 188 | 19 | 0.20 |
-| Japan | 205 | 100.6 | 3878 | 3626 | 239 | 13 | 0.13 |
-| Bangladesh | 296 | 95.3 | 2199 | 99 | 1189 | **903** | **9.48** |
-| France | 319 | 96.4 | 3551 | 3051 | 450 | 49 | 0.51 |
+| China | 220 | 96.3 | 2110 | 1903 | 188 | 19 | 0.20 |
+| Japan | 205 | 100.6 | 3878 | 3625 | 240 | 13 | 0.13 |
+| Bangladesh | 294 | 95.0 | 2182 | 99 | 1174 | **900** | **9.47** |
+| France | 314 | 95.9 | 3547 | 3048 | 449 | 49 | 0.51 |
 | Sweden | 370 | 99.1 | 2316 | 2003 | 234 | 67 | 0.68 |
 | Denmark | 240 | 97.3 | 2854 | 2413 | 367 | 62 | 0.64 |
 | South Korea | 185 | 100.1 | 1367 | 1205 | 138 | 23 | 0.23 |
-| Vietnam | 329 | 99.9 | 913 | 236 | 564 | **111** | **1.11** |
-| India | 469 | 99.8 | 994 | 221 | 519 | **248** | **2.48** |
+| Vietnam | 329 | 99.9 | 913 | 241 | 554 | **115** | **1.15** |
+| India | 467 | 99.4 | 988 | 221 | 513 | **248** | **2.49** |
 | Brazil | 246 | 86.1 | 909 | 720 | 135 | 43 | 0.50 |
 | Indonesia | 369 | 97.7 | 581 | 133 | 371 | 75 | 0.77 |
-| Poland | 278 | 99.5 | 1537 | 1356 | 138 | 43 | 0.43 |
-| South Africa | 387 | 96.7 | 822 | 496 | 230 | 95 | 0.98 |
-| Thailand | 240 | 97.9 | 479 | 202 | 216 | 59 | 0.60 |
-| Türkiye | 186 | 80.9 | 1038 | 646 | 250 | **135** | **1.67** |
+| Poland | 277 | 98.9 | 1533 | 1352 | 138 | 43 | 0.43 |
+| South Africa | 387 | 96.7 | 822 | 497 | 230 | 94 | 0.97 |
+| Thailand | 239 | 97.8 | 479 | 203 | 212 | 62 | 0.63 |
+| Türkiye | 185 | 80.9 | 1038 | 646 | 250 | **135** | **1.67** |
 | United States | 186 | 94.0 | 1445 | 1310 | 110 | 25 | 0.27 |
 | *Added in the 67-country set* | | | | | | | |
 | Algeria | 58 | 13.5 | 364 | 105 | 100 | **158** | **11.72** |
-| Argentina | 281 | 98.3 | 2104 | 1778 | 267 | 57 | 0.58 |
-| Australia | 216 | 77.6 | 778 | 706 | 57 | 13 | 0.17 |
-| Austria | 452 | 91.2 | 1127 | 904 | 134 | 86 | 0.94 |
-| Azerbaijan | 140 | 41.3 | 523 | 372 | 81 | **62** | **1.50** |
-| Belarus | 339 | 95.1 | 1054 | 971 | 64 | 13 | 0.14 |
-| Belgium | 201 | 49.6 | 1040 | 848 | 146 | 40 | 0.81 |
-| Bosnia and Herzegovina | 320 | 57.9 | 973 | 842 | 100 | 29 | 0.50 |
-| Bulgaria | 408 | 92.1 | 1203 | 974 | 125 | 82 | 0.89 |
+| Argentina | 279 | 96.8 | 2006 | 1769 | 181 | 54 | 0.56 |
+| Australia | 215 | 77.4 | 778 | 706 | 57 | 13 | 0.17 |
+| Austria | 449 | 90.5 | 1096 | 877 | 131 | 85 | 0.94 |
+| Azerbaijan | 139 | 41.0 | 521 | 371 | 81 | **61** | **1.49** |
+| Belarus | 339 | 94.8 | 1053 | 971 | 64 | 12 | 0.13 |
+| Belgium | 199 | 49.2 | 1005 | 823 | 136 | 40 | 0.81 |
+| Bosnia and Herzegovina | 317 | 57.7 | 956 | 825 | 100 | 29 | 0.50 |
+| Bulgaria | 407 | 92.0 | 1201 | 976 | 122 | 81 | 0.88 |
 | Cambodia | 229 | 99.6 | 453 | 88 | 298 | 66 | 0.66 |
-| Canada | 248 | 82.3 | 1814 | 1602 | 141 | 61 | 0.74 |
+| Canada | 247 | 82.0 | 1810 | 1602 | 138 | 60 | 0.73 |
 | Chile | 94 | 25.0 | 491 | 405 | 56 | **30** | **1.20** |
 | Croatia | 282 | 64.3 | 652 | 550 | 88 | 12 | 0.19 |
 | Cyprus | 266 | 64.8 | 184 | 84 | 73 | 24 | 0.37 |
-| Czechia | 237 | 95.1 | 1922 | 1605 | 240 | 63 | 0.66 |
-| Egypt | 162 | 50.1 | 487 | 115 | 157 | **215** | **4.29** |
-| Estonia | 258 | 52.7 | 634 | 518 | 75 | 28 | 0.53 |
-| Finland | 270 | 97.1 | 1475 | 1265 | 157 | 36 | 0.37 |
-| Gambia | 339 | 77.2 | 2171 | 231 | 763 | **1167** | **15.12** |
-| Germany | 276 | 92.8 | 1857 | 1595 | 205 | 53 | 0.57 |
+| Czechia | 237 | 95.0 | 1922 | 1615 | 232 | 61 | 0.64 |
+| Egypt | 162 | 49.9 | 487 | 115 | 157 | **215** | **4.31** |
+| Estonia | 258 | 52.7 | 634 | 519 | 74 | 28 | 0.53 |
+| Finland | 270 | 97.1 | 1475 | 1273 | 149 | 36 | 0.37 |
+| Gambia | 335 | 76.4 | 2099 | 231 | 731 | **1129** | **14.77** |
+| Germany | 276 | 92.8 | 1857 | 1607 | 188 | 58 | 0.62 |
 | Greece | 193 | 56.6 | 735 | 530 | 103 | **89** | **1.57** |
-| Hong Kong | 143 | 30.8 | 1520 | 1356 | 146 | 18 | 0.58 |
-| Hungary | 172 | 64.5 | 1092 | 1003 | 73 | 16 | 0.25 |
+| Hong Kong | 143 | 30.8 | 1520 | 1367 | 134 | 13 | 0.42 |
+| Hungary | 171 | 64.0 | 1092 | 1003 | 73 | 16 | 0.25 |
 | Iran | 212 | 75.5 | 324 | 109 | 123 | **90** | **1.19** |
-| Ireland | 383 | 95.6 | 1138 | 974 | 138 | 24 | 0.25 |
-| Italy | 292 | 95.0 | 2060 | 1670 | 339 | 47 | 0.49 |
-| Jordan | 285 | 69.2 | 384 | 75 | 157 | **142** | **2.05** |
-| Malaysia | 355 | 93.8 | 390 | 186 | 119 | 82 | 0.87 |
-| Mexico | 278 | 95.2 | 1609 | 993 | 402 | **209** | **2.19** |
-| Mongolia | 174 | 66.9 | 1170 | 941 | 124 | **85** | **1.27** |
-| Myanmar | 365 | 100.4 | 1765 | 590 | 844 | **327** | **3.26** |
-| Netherlands | 397 | 86.3 | 1385 | 1031 | 287 | 61 | 0.71 |
+| Ireland | 381 | 94.9 | 1102 | 942 | 135 | 23 | 0.24 |
+| Italy | 291 | 95.0 | 2056 | 1667 | 338 | 47 | 0.49 |
+| Jordan | 284 | 69.2 | 384 | 75 | 157 | **142** | **2.05** |
+| Malaysia | 355 | 93.8 | 390 | 187 | 118 | 82 | 0.87 |
+| Mexico | 278 | 95.1 | 1609 | 993 | 402 | **209** | **2.20** |
+| Mongolia | 173 | 65.8 | 1155 | 934 | 120 | **81** | **1.23** |
+| Myanmar | 354 | 98.7 | 1737 | 641 | 737 | **355** | **3.60** |
+| Netherlands | 396 | 86.0 | 1384 | 1031 | 286 | 61 | 0.71 |
 | New Zealand | 402 | 86.4 | 854 | 786 | 47 | 21 | 0.24 |
-| Nigeria | 270 | 62.9 | 692 | 104 | 328 | **260** | **4.13** |
-| Norway | 290 | 98.7 | 1469 | 1269 | 170 | 20 | 0.20 |
-| Pakistan | 281 | 95.9 | 1726 | 116 | 1150 | **459** | **4.79** |
-| Philippines | 326 | 95.8 | 1483 | 507 | 708 | **261** | **2.72** |
-| Portugal | 222 | 79.3 | 1099 | 853 | 201 | 40 | 0.50 |
+| Nigeria | 269 | 62.6 | 687 | 104 | 327 | **256** | **4.09** |
+| Norway | 290 | 98.6 | 1469 | 1270 | 169 | 20 | 0.20 |
+| Pakistan | 281 | 95.9 | 1726 | 117 | 1133 | **475** | **4.95** |
+| Philippines | 325 | 95.3 | 1469 | 506 | 699 | **258** | **2.71** |
+| Portugal | 218 | 77.7 | 1080 | 851 | 188 | 36 | 0.46 |
 | Romania | 318 | 87.9 | 1006 | 913 | 62 | 18 | 0.20 |
-| Russia | 285 | 99.7 | 1561 | 1416 | 91 | 34 | 0.34 |
-| Singapore | 281 | 91.9 | 1275 | 1164 | 98 | 9 | 0.10 |
-| Spain | 352 | 96.4 | 3144 | 2718 | 379 | 41 | 0.43 |
-| Switzerland | 301 | 83.2 | 1895 | 1644 | 188 | 55 | 0.66 |
-| Syria | 344 | 85.3 | 2093 | 142 | 1056 | **888** | **10.41** |
-| Taiwan | 104 | 37.2 | 364 | 314 | 50 | 0 | 0.00 |
+| Russia | 285 | 99.7 | 1561 | 1420 | 87 | 34 | 0.34 |
+| Singapore | 279 | 91.0 | 1260 | 1150 | 97 | 9 | 0.10 |
+| Spain | 351 | 96.3 | 3142 | 2720 | 375 | 41 | 0.43 |
+| Switzerland | 296 | 82.5 | 1885 | 1635 | 187 | 55 | 0.67 |
+| Syria | 343 | 84.8 | 2088 | 142 | 1054 | **885** | **10.43** |
+| Taiwan | 102 | 36.9 | 363 | 314 | 49 | 0 | 0.00 |
 | Uganda | 104 | 40.0 | 823 | 37 | 581 | **205** | **5.13** |
-| Ukraine | 293 | 84.4 | 1114 | 943 | 104 | 47 | 0.56 |
-| United Arab Emirates | 263 | 82.5 | 486 | 346 | 81 | 49 | 0.59 |
-| United Kingdom | 216 | 84.1 | 2042 | 1705 | 271 | 62 | 0.74 |
+| Ukraine | 293 | 84.4 | 1114 | 945 | 102 | 47 | 0.56 |
+| United Arab Emirates | 263 | 82.5 | 486 | 346 | 78 | 52 | 0.63 |
+| United Kingdom | 215 | 83.5 | 1980 | 1656 | 262 | 58 | 0.69 |
 | Uzbekistan | 171 | 44.7 | 369 | 290 | 44 | 21 | 0.47 |
-| Venezuela | 345 | 82.6 | 443 | 223 | 132 | **87** | **1.05** |
+| Venezuela | 344 | 81.6 | 395 | 188 | 121 | **85** | **1.04** |
 
 The table is also in [`docs/crossings_by_country.csv`](docs/crossings_by_country.csv). The tables in `docs` are made in two steps: `scripts/crowd/summarise_runs.py` summarises the finished runs on each machine where they are (counts per segment and movement aggregates; no boxes or video are copied), and `scripts/crowd/country_tables.py` merges those summaries, counting each segment once. The figures below are clickable: each opens an interactive version (hover for the values).
 
@@ -233,23 +245,23 @@ The 51 countries added for the 67-country set, in alphabetical order:
 
 [![Crossings per country, 67-country set, Syria to Venezuela](docs/images/new_countries_6_crossings.png)](https://htmlpreview.github.io/?https://github.com/crowd-dataset/crowd-jaywalking/blob/main/docs/images/new_countries_6_crossings.html)
 
-* The three right-hand counts add up to the detected crossings, except for 390 crossings the VLM left `UNCERTAIN` (65 of them in the first sixteen countries; per country in the `uncertain` column of `docs/jaywalking_rates.csv`). "Rejected by the VLM" means stage 1 flagged the person but the VLM crossing check answered NO to "is this person walking across the road?" (typically a person on the pavement, walking along the road or riding a bike or motorbike), so the person is not counted as a crossing and is never judged for a zebra crossing or light, and counts in neither of the other two columns. The jaywalking column is therefore a lower bound if the VLM wrongly rejected real crossings, and "Crossings detected" is an upper bound on the real crossings (detected minus rejected); Uganda (71%), Pakistan (67%), Cambodia (66%), Indonesia (64%) and Vietnam (62%) have the most.
-* Gambia stands out with 15.1 jaywalking crossings per hour of footage, then Algeria with 11.7 (from only 13.5 hours, see below), Syria with 10.4 and Bangladesh with 9.5; next come Uganda (5.1), Pakistan (4.8), Egypt (4.3), Nigeria (4.1), Myanmar (3.3), the Philippines (2.7), India (2.5), Mexico (2.2) and Jordan (2.1). 46 of the 67 countries have fewer than 1.0 per hour, and Taiwan none in 37 hours. Hong Kong has the most crossings per hour of footage (49), then Japan (39) and France (37), almost all at a zebra crossing or a traffic light. Bangladesh has only about 96 hours of daytime car footage in the mapping and only 12.6 of them are Dhaka (Sylhet has 69), so its rate describes Sylhet more than the capital.
-* 158 of the 4,684 segments failed after retries: 116 without a precomputed track file, 33 whose video could not be opened, 6 where the file server kept failing and 3 whose video is not on the file server. That is why most countries are a few hours under 100, and Brazil (41 failed, 86.1 h) and Türkiye (41 failed, 80.9 h) clearly so: most of their failed segments have no CROWD track file (the failed segments are listed in each run's `errors.csv`). In the 51 countries added last, 2,785 of the 16,278 segments failed: 2,230 without a precomputed track file, 535 whose video could not be read, 18 where the file server kept failing and 2 where the VLM did. Missing track files leave large gaps in a few countries, whose rates rest on less footage: Algeria 58 of 216 segments (13.5 h), Hong Kong 143 of 388 (30.8 h), Taiwan 104 of 251 (37.2 h), Uganda 104 of 261 (40.0 h), Chile 94 of 169 (25.0 h) and Egypt 162 of 270 (50.1 h). These runs first searched only the `tue4` and `tue5` folders of the file server; the videos they reported missing were in `tue3` and `tue2`, so all five folders are searched now (`crowd_ftp_aliases`) and the affected segments were run again (for Mexico and Bulgaria, split over several workers; their results are in `results/<country>_p<n>_16bit`).
-* The hours of the finished segments are Tokyo 100.6; Paris 96.4; Copenhagen 97.3; Stockholm 97.5 and Gothenburg 1.6; Beijing 44.2, Shanghai 33.2 and Shenzhen 18.9; Sylhet 69.1, Dhaka 12.6 and 22 other Bangladeshi towns; Seoul 40.1, Busan 29.2 and 33 other South Korean cities; Hanoi 80.9 and 14 other Vietnamese places; Mumbai 21.0, New Delhi 13.4, Kolkata 13.1 and 96 other Indian places; São Paulo 36.1, Rio de Janeiro 24.0 and 48 other Brazilian places; Jakarta 46.1, Yogyakarta 16.2 and 62 other Indonesian places; Warsaw 52.3 and 95 other Polish places; Cape Town 62.9, Johannesburg 13.6 and 47 other South African places; Bangkok 78.2 and 24 other Thai places; Istanbul 48.3, Ankara 7.5 and 46 other Turkish places; Chicago 22.0, New York 20.1 and 75 other US places. The 51 countries added last are random samples of each whole country, so they mix cities and towns as the footage does. The counts are not checked by hand; `scripts/crowd/make_verification_clips.py` cuts a random sample of clips, with the person's box drawn, to check them by eye.
-* **4-bit against 16-bit.** The earlier run ([`docs/crossings_by_country_4bit.csv`](docs/crossings_by_country_4bit.csv)) used the VLM in 4-bit mode on almost the same segments (India and the seven countries added last were only run at 16 bits, so they are not in this comparison). The 16-bit VLM rejects fewer of the people stage 1 flags (3,369 against 3,907) and labels more crossings as jaywalking in every country (1,247 against 813; Bangladesh 903 against 596). Bangladesh and Vietnam have the highest rates in both, and the per-hour order of the other six changes a little. The 4-bit South Korea and Vietnam run was made earlier, and stage 1 found somewhat fewer crossings in it (Vietnam 749 against 913), so for those two countries the points also move up. Per country, 4-bit / 16-bit:
+* The three right-hand counts add up to the detected crossings, except for 395 crossings the VLM left `UNCERTAIN` (67 of them in the first sixteen countries; per country in the `uncertain` column of `docs/jaywalking_rates.csv`). "Rejected by the VLM" means stage 1 flagged the person but the VLM crossing check answered NO to "is this person walking across the road?" (typically a person on the pavement, walking along the road or riding a bike or motorbike), so the person is not counted as a crossing and is never judged for a zebra crossing or light, and counts in neither of the other two columns. The jaywalking column is therefore a lower bound if the VLM wrongly rejected real crossings, and "Crossings detected" is an upper bound on the real crossings (detected minus rejected); Uganda (71%), Cambodia (66%), Pakistan (66%), Indonesia (64%) and Vietnam (61%) have the most.
+* Gambia stands out with 14.8 jaywalking crossings per hour of footage, then Algeria with 11.7 (from only 13.5 hours, see below), Syria with 10.4 and Bangladesh with 9.5; next come Uganda (5.1), Pakistan (5.0), Egypt (4.3), Nigeria (4.1), Myanmar (3.6), the Philippines (2.7), India (2.5), Mexico (2.2) and Jordan (2.1). 46 of the 67 countries have fewer than 1.0 per hour, and Taiwan none in 37 hours. Hong Kong has the most crossings per hour of footage (49), then Japan (39) and France (37), almost all at a zebra crossing or a traffic light. Bangladesh has only about 96 hours of daytime car footage in the mapping and only 12.6 of them are Dhaka (Sylhet has 69), so its rate describes Sylhet more than the capital.
+* 158 of the 4,684 segments failed after retries: 116 without a precomputed track file, 33 whose video could not be opened, 6 where the file server kept failing and 3 whose video is not on the file server. That is why most countries are a few hours under 100, and Brazil (41 failed, 86.1 h) and Türkiye (41 failed, 80.9 h) clearly so: most of their failed segments have no CROWD track file (the failed segments are listed in each run's `errors.csv`). In the 51 countries added last, 2,785 of the 16,278 segments failed: 2,230 without a precomputed track file, 535 whose video could not be read, 18 where the file server kept failing and 2 where the VLM did. Missing track files leave large gaps in a few countries, whose rates rest on less footage: Algeria 58 of 216 segments (13.5 h), Hong Kong 143 of 388 (30.8 h), Taiwan 102 of 251 (36.9 h), Uganda 104 of 261 (40.0 h), Chile 94 of 169 (25.0 h) and Egypt 162 of 270 (49.9 h). These runs first searched only the `tue4` and `tue5` folders of the file server; the videos they reported missing were in `tue3` and `tue2`, so all five folders are searched now (`crowd_ftp_aliases`) and the affected segments were run again (for Mexico and Bulgaria, split over several workers; their results are in `results/<country>_p<n>_16bit`).
+* The hours of the finished segments are Tokyo 100.6; Paris 95.9; Copenhagen 97.3; Stockholm 97.5 and Gothenburg 1.6; Beijing 44.2, Shanghai 33.1 and Shenzhen 18.9; Sylhet 68.8, Dhaka 12.6 and 22 other Bangladeshi towns; Seoul 40.1, Busan 29.2 and 33 other South Korean cities; Hanoi 80.9 and 14 other Vietnamese places; Mumbai 21.0, New Delhi 13.4, Kolkata 13.1 and 96 other Indian places; São Paulo 36.1, Rio de Janeiro 24.0 and 48 other Brazilian places; Jakarta 46.1, Yogyakarta 16.2 and 62 other Indonesian places; Warsaw 52.3 and 95 other Polish places; Cape Town 62.9, Johannesburg 13.6 and 47 other South African places; Bangkok 78.1 and 24 other Thai places; Istanbul 48.3, Ankara 7.5 and 46 other Turkish places; Chicago 22.0, New York 20.1 and 75 other US places. The 51 countries added last are random samples of each whole country, so they mix cities and towns as the footage does. The counts are not checked by hand; `scripts/crowd/make_verification_clips.py` cuts a random sample of clips, with the person's box drawn, to check them by eye.
+* **4-bit against 16-bit.** The earlier run ([`docs/crossings_by_country_4bit.csv`](docs/crossings_by_country_4bit.csv)) used the VLM in 4-bit mode on almost the same segments (India and the seven countries added last were only run at 16 bits, so they are not in this comparison). The 16-bit column is the final data (without the withdrawn segments, 8 in these countries, and with the rules above); the 4-bit column is as it was run. The 16-bit VLM rejects fewer of the people stage 1 flags (3,344 against 3,907) and labels more crossings as jaywalking in every country (1,248 against 813; Bangladesh 900 against 596). Bangladesh and Vietnam have the highest rates in both, and the per-hour order of the other six changes a little. The 4-bit South Korea and Vietnam run was made earlier, and stage 1 found somewhat fewer crossings in it (Vietnam 749 against 913), so for those two countries the points also move up. Per country, 4-bit / 16-bit:
 
 | Country | Segments, 4-bit / 16-bit | Crossings detected | Jaywalking | Jaywalking per hour | Rejected by the VLM |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| China | 221 / 221 | 2,110 / 2,110 | 11 / 19 | 0.11 / 0.20 | 11.1% / 8.9% |
+| China | 221 / 220 | 2,110 / 2,110 | 11 / 19 | 0.11 / 0.20 | 11.1% / 8.9% |
 | Japan | 205 / 205 | 3,878 / 3,878 | 7 / 13 | 0.07 / 0.13 | 6.9% / 6.2% |
-| Bangladesh | 287 / 296 | 2,102 / 2,199 | 596 / 903 | 6.46 / 9.48 | 66.6% / 54.1% |
-| France | 319 / 319 | 3,551 / 3,551 | 40 / 49 | 0.42 / 0.51 | 16.7% / 12.7% |
+| Bangladesh | 287 / 294 | 2,102 / 2,182 | 596 / 900 | 6.46 / 9.47 | 66.6% / 53.8% |
+| France | 319 / 314 | 3,551 / 3,547 | 40 / 49 | 0.42 / 0.51 | 16.7% / 12.7% |
 | Sweden | 370 / 370 | 2,318 / 2,316 | 40 / 67 | 0.40 / 0.68 | 14.5% / 10.1% |
 | Denmark | 240 / 240 | 2,854 / 2,854 | 28 / 62 | 0.29 / 0.64 | 16.5% / 12.9% |
 | South Korea | 185 / 185 | 1,344 / 1,367 | 7 / 23 | 0.07 / 0.23 | 10.8% / 10.1% |
-| Vietnam | 330 / 329 | 749 / 913 | 84 / 111 | 0.84 / 1.11 | 61.9% / 61.8% |
-| **All** | 2,157 / 2,165 | 18,906 / 19,188 | 813 / 1,247 | 1.04 / 1.59 | 20.7% / 17.6% |
+| Vietnam | 330 / 329 | 749 / 913 | 84 / 115 | 0.84 / 1.15 | 61.9% / 60.7% |
+| **All** | 2,157 / 2,157 | 18,906 / 19,167 | 813 / 1,248 | 1.04 / 1.59 | 20.7% / 17.4% |
 
 * "Korea" is South Korea; North Korea has only 2.4 hours of footage in the mapping.
 
@@ -261,78 +273,78 @@ The rate of crossings without a marking per hour of footage, with a 95% interval
 
 | Country | Jaywalking per hour (95% interval) | Share of judged crossings without a marking (95% interval) | Rejected by the VLM |
 | --- | ---: | ---: | ---: |
-| Gambia | **15.12** (12.72–17.83) | **83.5%** (81.4–85.3) | 35.1% |
-| Algeria | **11.72** (7.07–17.38) | **60.1%** (54.0–65.8) | 27.5% |
-| Syria | **10.41** (8.82–12.09) | **86.2%** (84.0–88.2) | 50.5% |
-| Bangladesh | **9.48** (8.05–10.89) | **90.1%** (88.1–91.8) | 54.1% |
-| Uganda | **5.13** (3.41–7.18) | **84.7%** (79.6–88.7) | 70.6% |
-| Pakistan | **4.79** (3.68–6.05) | **79.8%** (76.3–82.9) | 66.6% |
-| Egypt | **4.29** (2.64–6.26) | **65.2%** (59.9–70.1) | 32.2% |
-| Nigeria | **4.13** (3.29–5.12) | **71.4%** (66.6–75.8) | 47.4% |
-| Myanmar | **3.26** (2.58–3.95) | **35.7%** (32.6–38.8) | 47.8% |
-| Philippines | **2.72** (2.26–3.20) | **34.0%** (30.7–37.4) | 47.7% |
-| India | **2.48** (1.97–3.04) | **52.9%** (48.4–57.4) | 52.2% |
-| Mexico | **2.19** (1.52–2.98) | **17.4%** (15.3–19.6) | 25.0% |
-| Jordan | **2.05** (1.37–2.82) | **65.4%** (58.9–71.5) | 40.9% |
-| Türkiye | **1.67** (1.13–2.28) | **17.3%** (14.8–20.1) | 24.1% |
-| Greece | **1.57** (1.05–2.15) | **14.4%** (11.8–17.4) | 14.0% |
-| Azerbaijan | **1.50** (1.00–2.06) | **14.3%** (11.3–17.9) | 15.5% |
-| Mongolia | **1.27** (0.88–1.72) | 8.3% (6.8–10.1) | 10.6% |
-| Chile | **1.20** (0.65–1.84) | 6.9% (4.9–9.7) | 11.4% |
-| Iran | **1.19** (0.78–1.67) | **45.2%** (38.5–52.2) | 38.0% |
-| Vietnam | **1.11** (0.80–1.45) | **32.0%** (27.3–37.1) | 61.8% |
-| Venezuela | **1.05** (0.75–1.40) | **28.1%** (23.4–33.3) | 29.8% |
-| South Africa | 0.98 (0.62–1.44) | **16.1%** (13.3–19.2) | 28.0% |
-| Austria | 0.94 (0.59–1.39) | 8.7% (7.1–10.6) | 11.9% |
-| Bulgaria | 0.89 (0.61–1.21) | 7.8% (6.3–9.5) | 10.4% |
-| Malaysia | 0.87 (0.51–1.32) | **30.6%** (25.4–36.4) | 30.5% |
-| Belgium | 0.81 (0.50–1.17) | 4.5% (3.3–6.1) | 14.0% |
+| Gambia | **14.77** (12.41–17.53) | **83.0%** (80.9–84.9) | 34.8% |
+| Algeria | **11.72** (6.83–17.26) | **60.1%** (54.0–65.8) | 27.5% |
+| Syria | **10.43** (8.74–12.09) | **86.2%** (83.9–88.2) | 50.5% |
+| Bangladesh | **9.47** (8.10–10.91) | **90.1%** (88.1–91.8) | 53.8% |
+| Uganda | **5.13** (3.37–7.05) | **84.7%** (79.6–88.7) | 70.6% |
+| Pakistan | **4.95** (3.80–6.19) | **80.2%** (76.8–83.2) | 65.6% |
+| Egypt | **4.31** (2.66–6.24) | **65.2%** (59.9–70.1) | 32.2% |
+| Nigeria | **4.09** (3.25–5.03) | **71.1%** (66.2–75.5) | 47.6% |
+| Myanmar | **3.60** (2.90–4.32) | **35.6%** (32.7–38.7) | 42.4% |
+| Philippines | **2.71** (2.24–3.21) | **33.8%** (30.5–37.2) | 47.6% |
+| India | **2.49** (1.98–3.07) | **52.9%** (48.4–57.4) | 51.9% |
+| Mexico | **2.20** (1.53–2.98) | **17.4%** (15.3–19.6) | 25.0% |
+| Jordan | **2.05** (1.38–2.84) | **65.4%** (58.9–71.5) | 40.9% |
+| Türkiye | **1.67** (1.15–2.28) | **17.3%** (14.8–20.1) | 24.1% |
+| Greece | **1.57** (1.06–2.16) | **14.4%** (11.8–17.4) | 14.0% |
+| Azerbaijan | **1.49** (0.99–2.06) | **14.1%** (11.2–17.7) | 15.6% |
+| Mongolia | **1.23** (0.84–1.68) | 8.0% (6.5–9.8) | 10.4% |
+| Chile | **1.20** (0.65–1.81) | 6.9% (4.9–9.7) | 11.4% |
+| Iran | **1.19** (0.78–1.69) | **45.2%** (38.5–52.2) | 38.0% |
+| Vietnam | **1.15** (0.83–1.51) | **32.3%** (27.7–37.3) | 60.7% |
+| Venezuela | **1.04** (0.75–1.38) | **31.1%** (25.9–36.9) | 30.6% |
+| South Africa | 0.97 (0.60–1.43) | **15.9%** (13.2–19.1) | 28.0% |
+| Austria | 0.94 (0.59–1.38) | 8.8% (7.2–10.8) | 11.9% |
+| Bulgaria | 0.88 (0.60–1.21) | 7.7% (6.2–9.4) | 10.2% |
+| Malaysia | 0.88 (0.52–1.31) | **30.5%** (25.3–36.2) | 30.3% |
+| Belgium | 0.81 (0.52–1.17) | 4.6% (3.4–6.2) | 13.5% |
 | Indonesia | 0.77 (0.49–1.10) | **36.1%** (29.8–42.8) | 63.9% |
-| Canada | 0.74 (0.43–1.15) | 3.7% (2.9–4.7) | 7.8% |
-| United Kingdom | 0.74 (0.50–1.00) | 3.5% (2.8–4.5) | 13.3% |
-| Netherlands | 0.71 (0.41–1.04) | 5.6% (4.4–7.1) | 20.7% |
-| Sweden | 0.68 (0.31–1.16) | 3.2% (2.6–4.1) | 10.1% |
+| Canada | 0.73 (0.43–1.11) | 3.6% (2.8–4.6) | 7.6% |
+| Netherlands | 0.71 (0.42–1.04) | 5.6% (4.4–7.1) | 20.7% |
+| United Kingdom | 0.69 (0.46–0.94) | 3.4% (2.6–4.3) | 13.2% |
+| Sweden | 0.68 (0.31–1.17) | 3.2% (2.6–4.1) | 10.1% |
+| Switzerland | 0.67 (0.35–1.06) | 3.2% (2.5–4.2) | 9.9% |
 | Cambodia | 0.66 (0.40–0.98) | **42.9%** (35.3–50.8) | 65.8% |
-| Czechia | 0.66 (0.38–1.00) | 3.8% (3.0–4.8) | 12.5% |
-| Switzerland | 0.66 (0.34–1.04) | 3.2% (2.5–4.2) | 9.9% |
-| Denmark | 0.64 (0.30–1.03) | 2.5% (2.0–3.2) | 12.9% |
-| Thailand | 0.60 (0.32–1.00) | **22.6%** (17.9–28.1) | 45.1% |
-| United Arab Emirates | 0.59 (0.31–0.97) | **12.4%** (9.5–16.0) | 16.7% |
-| Hong Kong | 0.58 (0.22–1.13) | 1.3% (0.8–2.1) | 9.6% |
-| Argentina | 0.58 (0.37–0.83) | 3.1% (2.4–4.0) | 12.7% |
-| Germany | 0.57 (0.24–1.11) | 3.2% (2.5–4.2) | 11.0% |
-| Ukraine | 0.56 (0.34–0.80) | 4.8% (3.6–6.3) | 9.3% |
-| Estonia | 0.53 (0.26–0.83) | 5.1% (3.6–7.3) | 11.8% |
+| Czechia | 0.64 (0.36–0.99) | 3.6% (2.8–4.7) | 12.1% |
+| Denmark | 0.64 (0.31–1.03) | 2.5% (2.0–3.2) | 12.9% |
+| Thailand | 0.63 (0.35–1.02) | **23.4%** (18.7–28.9) | 44.3% |
+| United Arab Emirates | 0.63 (0.35–0.99) | **13.1%** (10.1–16.7) | 16.1% |
+| Germany | 0.62 (0.27–1.15) | 3.5% (2.7–4.5) | 10.1% |
+| Argentina | 0.56 (0.35–0.80) | 3.0% (2.3–3.8) | 9.0% |
+| Ukraine | 0.56 (0.33–0.81) | 4.7% (3.6–6.2) | 9.2% |
+| Estonia | 0.53 (0.26–0.83) | 5.1% (3.6–7.3) | 11.7% |
 | France | 0.51 (0.30–0.76) | 1.6% (1.2–2.1) | 12.7% |
-| Portugal | 0.50 (0.31–0.72) | 4.5% (3.3–6.0) | 18.3% |
-| Bosnia and Herzegovina | 0.50 (0.28–0.75) | 3.3% (2.3–4.7) | 10.3% |
+| Bosnia and Herzegovina | 0.50 (0.28–0.77) | 3.4% (2.4–4.8) | 10.5% |
 | Brazil | 0.50 (0.32–0.71) | 5.6% (4.2–7.5) | 14.8% |
-| Italy | 0.49 (0.30–0.71) | 2.7% (2.1–3.6) | 16.5% |
+| Italy | 0.49 (0.30–0.73) | 2.7% (2.1–3.6) | 16.4% |
 | Uzbekistan | 0.47 (0.25–0.73) | 6.8% (4.5–10.1) | 11.9% |
-| Poland | 0.43 (0.14–0.92) | 3.1% (2.3–4.1) | 9.0% |
-| Spain | 0.42 (0.23–0.66) | 1.5% (1.1–2.0) | 12.1% |
-| Finland | 0.37 (0.17–0.61) | 2.8% (2.0–3.8) | 10.6% |
-| Cyprus | 0.37 (0.20–0.58) | **22.2%** (15.4–30.9) | 39.7% |
-| Russia | 0.34 (0.19–0.53) | 2.3% (1.7–3.3) | 5.8% |
+| Portugal | 0.46 (0.28–0.67) | 4.1% (3.0–5.6) | 17.4% |
+| Poland | 0.43 (0.14–0.94) | 3.1% (2.3–4.1) | 9.0% |
+| Spain | 0.43 (0.23–0.67) | 1.5% (1.1–2.0) | 11.9% |
+| Hong Kong | 0.42 (0.18–0.70) | 0.9% (0.6–1.6) | 8.8% |
+| Finland | 0.37 (0.17–0.60) | 2.8% (2.0–3.8) | 10.1% |
+| Cyprus | 0.37 (0.20–0.57) | **22.2%** (15.4–30.9) | 39.7% |
+| Russia | 0.34 (0.19–0.52) | 2.3% (1.7–3.2) | 5.6% |
 | United States | 0.27 (0.14–0.41) | 1.9% (1.3–2.8) | 7.6% |
-| Ireland | 0.25 (0.14–0.38) | 2.4% (1.6–3.5) | 12.1% |
-| Hungary | 0.25 (0.09–0.45) | 1.6% (1.0–2.5) | 6.7% |
-| New Zealand | 0.24 (0.12–0.39) | 2.6% (1.7–4.0) | 5.5% |
-| South Korea | 0.23 (0.11–0.36) | 1.9% (1.2–2.8) | 10.1% |
+| Hungary | 0.25 (0.09–0.46) | 1.6% (1.0–2.5) | 6.7% |
+| New Zealand | 0.24 (0.12–0.38) | 2.6% (1.7–4.0) | 5.5% |
+| Ireland | 0.24 (0.14–0.36) | 2.4% (1.6–3.5) | 12.2% |
+| South Korea | 0.23 (0.12–0.36) | 1.9% (1.2–2.8) | 10.1% |
 | Romania | 0.20 (0.10–0.33) | 1.9% (1.2–3.0) | 6.2% |
-| Norway | 0.20 (0.12–0.29) | 1.6% (1.0–2.4) | 11.6% |
+| Norway | 0.20 (0.12–0.30) | 1.6% (1.0–2.4) | 11.5% |
 | China | 0.20 (0.09–0.33) | 1.0% (0.6–1.5) | 8.9% |
-| Croatia | 0.19 (0.08–0.31) | 2.1% (1.2–3.7) | 13.5% |
+| Croatia | 0.19 (0.09–0.30) | 2.1% (1.2–3.7) | 13.5% |
 | Australia | 0.17 (0.06–0.30) | 1.8% (1.1–3.1) | 7.3% |
-| Belarus | 0.14 (0.06–0.22) | 1.3% (0.8–2.2) | 6.1% |
 | Japan | 0.13 (0.04–0.25) | 0.4% (0.2–0.6) | 6.2% |
-| Singapore | 0.10 (0.03–0.19) | 0.8% (0.4–1.4) | 7.7% |
-| Taiwan | 0.00 (0.00–0.00) | 0.0% (0.0–1.2) | 13.7% |
-| **All** | 1.49 | 11.8% | 20.1% |
+| Belarus | 0.13 (0.06–0.21) | 1.2% (0.7–2.1) | 6.1% |
+| Singapore | 0.10 (0.03–0.19) | 0.8% (0.4–1.5) | 7.7% |
+| Taiwan | 0.00 (0.00–0.00) | 0.0% (0.0–1.2) | 13.5% |
+| **All** | 1.49 | 11.8% | 19.8% |
 
-* Four groups by the share of judged crossings without a marking: Bangladesh, Syria, Uganda, Gambia and Pakistan (80–90%); Nigeria, Jordan, Egypt, Algeria and India (53–71%); sixteen countries from Iran (45%) down to the United Arab Emirates (12%), among them Indonesia, Vietnam, Thailand, Mexico, Türkiye and South Africa; and the other 41 countries (under 10%, 33 of them under 5%).
-* By the rate per hour, Gambia (15.1), Syria (10.4) and Bangladesh (9.5) are apart from all others but Algeria, whose interval (7.1–17.4) is wide on its 13.5 hours. Uganda, Pakistan, Egypt and Nigeria (4.1–5.1) come next; from about 1 per hour down the intervals overlap, so that order is not settled by this sample.
-* The rate per hour mixes how many people cross with how many of them use a marking; the share separates the two. Hong Kong (49 detected per hour) and Japan (39) have the most crossings and among the lowest shares without a marking (1.3% and 0.4%). Indonesia and Thailand have few crossings (5–6 per hour) but a large share of them without a marking (36% and 23%), so their rates per hour are moderate.
+* Four groups by the share of judged crossings without a marking: Bangladesh, Syria, Uganda, Gambia and Pakistan (80–90%); Nigeria, Jordan, Egypt, Algeria and India (53–71%); sixteen countries from Iran (45%) down to the United Arab Emirates (13%), among them Indonesia, Vietnam, Thailand, Mexico, Türkiye and South Africa; and the other 41 countries (under 10%, 33 of them under 5%).
+* By the rate per hour, Gambia (14.8), Syria (10.4) and Bangladesh (9.5) are apart from all others but Algeria, whose interval (6.8–17.3) is wide on its 13.5 hours. Uganda, Pakistan, Egypt and Nigeria (4.1–5.1) come next; from about 1 per hour down the intervals overlap, so that order is not settled by this sample.
+* The rate per hour mixes how many people cross with how many of them use a marking; the share separates the two. Hong Kong (49 detected per hour) and Japan (39) have the most crossings and among the lowest shares without a marking (0.9% and 0.4%). Indonesia and Thailand have few crossings (5–6 per hour) but a large share of them without a marking (36% and 23%), so their rates per hour are moderate.
 * Uganda, Pakistan, Cambodia, Indonesia, Vietnam, Bangladesh, India and Syria also have the most people rejected by the VLM as not crossing (50–71%, against 6–48% elsewhere): many people walk on the carriageway itself and motorcycles are common there, so more such people pass stage 1.
 
 ### Unmarked crossings and missing crossing infrastructure
@@ -343,8 +355,8 @@ Where scenes have no crossing infrastructure, more people cross without a markin
 
 [![The same without Gambia, Bangladesh and Syria](docs/images/infrastructure_scatter_zoom.png)](https://htmlpreview.github.io/?https://github.com/crowd-dataset/crowd-jaywalking/blob/main/docs/images/infrastructure_scatter_zoom.html)
 
-* Over the 67 countries, Pearson r = 0.95 and Spearman ρ = 0.85 (over the first 16, 0.95 and 0.82); without Gambia, Bangladesh and Syria, r = 0.88 and ρ = 0.83. So the relation does not rest on the three countries with the most unmarked crossings.
-* Nigeria and India have about as many scenes without crossing infrastructure as Pakistan (81–88) with about half its unmarked crossings; Venezuela, Indonesia, Iran and South Africa have many such scenes for few unmarked crossings. Türkiye, Algeria and Mexico are the exceptions the other way: many unmarked crossings (135–209) in few scenes without infrastructure (10–24).
+* Over the 67 countries, Pearson r = 0.95 and Spearman ρ = 0.86 (over the first 16, 0.95 and 0.83); without Gambia, Bangladesh and Syria, r = 0.88 and ρ = 0.84. So the relation does not rest on the three countries with the most unmarked crossings.
+* Nigeria and India have about as many scenes without crossing infrastructure as Pakistan (81–91) with about half its unmarked crossings; Venezuela, Indonesia, Iran and South Africa have many such scenes for few unmarked crossings. Türkiye, Algeria and Mexico are the exceptions the other way: many unmarked crossings (135–209) in few scenes without infrastructure (10–24).
 * Both counts come from the same marking check, and scenes are counted only where someone crossed, so part of the relation is built in. An audit of the same streets that does not depend on anyone crossing would separate them.
 
 #### Scenes with and without infrastructure
@@ -357,10 +369,10 @@ If unmarked crossings were driven by something that raises crossing everywhere (
 
 | | Scenes without infrastructure | Scenes with infrastructure |
 |---|---|---|
-| 67 countries | r = 0.95, ρ = 0.85 (p < 0.001) | r = −0.35 (p = 0.004), ρ = −0.40 (p < 0.001) |
-| Without Gambia, Syria, Bangladesh | r = 0.88, ρ = 0.83 (p < 0.001) | r = −0.39 (p = 0.002), ρ = −0.35 (p = 0.005) |
+| 67 countries | r = 0.95, ρ = 0.86 (p < 0.001) | r = −0.35 (p = 0.004), ρ = −0.40 (p < 0.001) |
+| Without Gambia, Syria, Bangladesh | r = 0.88, ρ = 0.84 (p < 0.001) | r = −0.37 (p = 0.003), ρ = −0.35 (p = 0.005) |
 
-Over the first 16 countries the negative correlation was not significant without Bangladesh (ρ = −0.48, p = 0.07); over 67 it is. The two counts add up to the scenes where someone crossed, so part of the negative correlation is built in.
+Over the first 16 countries the negative correlation was not significant without Bangladesh (ρ = −0.50, p = 0.06); over 67 it is. The two counts add up to the scenes where someone crossed, so part of the negative correlation is built in.
 
 #### Does societal trust moderate it?
 
@@ -370,14 +382,14 @@ Societal trust is the share of people saying "most people can be trusted" (World
 
 [![The same without Gambia, Syria and Bangladesh](docs/images/infrastructure_trust_zoom.png)](https://htmlpreview.github.io/?https://github.com/crowd-dataset/crowd-jaywalking/blob/main/docs/images/infrastructure_trust_zoom.html)
 
-* Infrastructure is the main driver (p < 0.001, also without Bangladesh): every 10 points more scenes without crossing infrastructure go with 1.47 times as many unmarked crossings per hour.
-* Trust neither adds to it (p = 0.78) nor moderates it (interaction p = 0.23); without Bangladesh, p = 0.83 and 0.24.
-* The straight-line slopes differ (0.76 crossings/h per 10 points in the lower-trust half, 0.22 in the higher-trust half), but only because the higher-trust countries sit where infrastructure is good: in proportion, which is what the model compares, the effect is the same in both halves.
-* Algeria (11.7 per hour, from only 13 hours of footage), Myanmar and Mexico lie above the lines; Thailand, Indonesia and Iran below.
+* The rate goes with infrastructure (p < 0.001, also without Gambia, Syria and Bangladesh): every 10 points more scenes without crossing infrastructure go with 1.48 times as many unmarked crossings per hour.
+* Trust neither adds to it (p = 0.76) nor moderates it (interaction p = 0.22); without Gambia, Syria and Bangladesh, p = 0.81 and 0.23.
+* The straight-line slopes differ (0.77 crossings/h per 10 points in the lower-trust half, 0.23 in the higher-trust half), but only because the higher-trust countries sit where infrastructure is good: in proportion, which is what the model compares, the effect is the same in both halves.
+* Algeria (11.7 per hour, from only 13 hours of footage), Myanmar and Bangladesh lie furthest above the lines (Türkiye in place of Bangladesh in the figure without Gambia, Syria and Bangladesh); Indonesia, Jordan and Iran furthest below.
 
 #### An independent street audit
 
-The marking check sees a scene only where someone crossed, so its share of scenes without infrastructure is partly built from the crossings it is compared with. The audit avoids this: per country, 50 segments are drawn by hours of footage and 3 random 10-second windows from each (150 windows per country, 10,050 in all, `scripts/crowd/sample_audit_windows.py`, seed 0), chosen without looking at any crossing. Qwen3.8-27B (4-bit) sees 5 frames of each window and fills in the street-audit form of [vlm-street-audit](https://github.com/Shaadalam9/vlm-street-audit) (crossing facility, reason to cross, footways, road type, lanes). A window is *without a crossing facility* when the audit codes no facility. 10,025 windows were answered (the frames of 25 could not be read). The model is negative binomial with the hours of footage as exposure; the tables are [`docs/audit_by_country.csv`](docs/audit_by_country.csv) and [`docs/audit_by_city.csv`](docs/audit_by_city.csv), the fitted values [`docs/audit_models.json`](docs/audit_models.json).
+The marking check sees a scene only where someone crossed, so its share of scenes without infrastructure is partly built from the crossings it is compared with. The audit avoids this: per country, 50 segments are drawn by hours of footage and 3 random 10-second windows from each (150 windows per country, 10,050 in all, `scripts/crowd/sample_audit_windows.py`, seed 0), chosen without looking at any crossing. Qwen3.8-27B (4-bit) sees 5 frames of each window and fills in the street-audit form of [vlm-street-audit](https://github.com/Shaadalam9/vlm-street-audit) (crossing facility, reason to cross, footways, road type, lanes). A window is *without a crossing facility* when the audit codes no facility. 9,994 windows were answered and are in the final data (the frames of 25 could not be read, 15 lie in withdrawn segments, and 16 in footage the final data leave out: 12 in left-out segments and 4 in sped-up or slowed stretches). The model is negative binomial with the hours of footage as exposure; the tables are [`docs/audit_by_country.csv`](docs/audit_by_country.csv) and [`docs/audit_by_city.csv`](docs/audit_by_city.csv), the fitted values [`docs/audit_models.json`](docs/audit_models.json).
 
 [![Unmarked crossings against the audit, 67 countries](docs/images/audit_country.png)](https://htmlpreview.github.io/?https://github.com/crowd-dataset/crowd-jaywalking/blob/main/docs/images/audit_country.html)
 
@@ -385,13 +397,13 @@ The marking check sees a scene only where someone crossed, so its share of scene
 
 | Level | Units | Unmarked crossings per 10 points more windows without a facility | Spearman ρ with the rate per hour |
 | --- | ---: | ---: | ---: |
-| Country | 67 | × 1.69 (p < 0.001) | 0.69 (p < 0.001) |
-| Country, with log GDP per capita, urban share and road deaths | 64 | × 1.36 (p < 0.001) | |
+| Country | 67 | × 1.69 (p < 0.001) | 0.68 (p < 0.001) |
+| Country, with log GDP per capita, urban share and road deaths | 64 | × 1.37 (p < 0.001) | |
 | City (≥ 9 windows; GEE, cities grouped by country) | 166 in 67 countries | × 1.49 (p < 0.001) | 0.64 (p < 0.001) |
-| Segment, within country (country fixed effects) | 3,348 | × 0.93 all against none (p = 0.66) | |
+| Segment, within country (country fixed effects) | 3,339 | × 0.95 all against none (p = 0.76) | |
 
 * The audit agrees with the marking check across countries (Spearman ρ = 0.83), so the relation above is not an artefact of counting scenes only where someone crossed.
-* It holds with the controls: of them only GDP (p < 0.001) and the urban share (p = 0.04) matter, road deaths do not (p = 0.23). The controls are in [`docs/country_controls.csv`](docs/country_controls.csv) (GDP per capita PPP and urban share from the World Bank via Our World in Data, road deaths from `mapping.csv`; Taiwan and Venezuela lack GDP, so 64 countries).
+* It holds with the controls: of them only GDP (p < 0.001) and the urban share (p = 0.04) matter, road deaths do not (p = 0.24). The controls are in [`docs/country_controls.csv`](docs/country_controls.csv) (GDP per capita PPP and urban share from the World Bank via Our World in Data, road deaths from `mapping.csv`; Taiwan and Venezuela lack GDP, so 64 countries).
 * It holds between cities, also within the same countries, but not between segments of one country: 3 windows say little about one segment, and people cross where the street as a whole lacks crossings, not only where the camera saw none. The claim is about cities and countries.
 
 More people on the street means more crossings of every kind, so hours of footage may not be the right exposure. The result holds when the exposure is the people tracked or all crossings detected in stage 1 (the latter models the share of crossings that are unmarked), and when pedestrians per hour is added as a covariate (in `audit_models.json`, `robustness`):
@@ -399,9 +411,9 @@ More people on the street means more crossings of every kind, so hours of footag
 | Exposure | Country (67) | City (166, GEE) |
 | --- | ---: | ---: |
 | Hours of footage (main model) | × 1.69 | × 1.49 |
-| People tracked | × 1.57 | × 1.45 |
-| Crossings detected in stage 1 | × 1.81 (× 1.60 with the controls, 64 countries) | × 1.64 |
-| Hours, with log pedestrians per hour as a covariate | × 1.57 | × 1.45 |
+| People tracked | × 1.58 | × 1.46 |
+| Crossings detected in stage 1 | × 1.81 (× 1.60 with the controls, 64 countries) | × 1.65 |
+| Hours, with log pedestrians per hour as a covariate | × 1.58 | × 1.46 |
 
 All p < 0.001. Pedestrians per hour itself matters (p < 0.001), but does not take the place of the audit.
 
@@ -409,24 +421,24 @@ No single country or region carries the result. The table refits the country mod
 
 | Left out | Countries | Country | Country, controlled | City (GEE) |
 | --- | ---: | ---: | ---: | ---: |
-| Nothing (main models) | 67 | × 1.69 | × 1.36 | × 1.49 |
-| Gambia, Algeria, Syria | 64 | × 1.54 | × 1.30 | × 1.40 |
-| Africa | 61 | × 1.56 | × 1.28 | × 1.42 |
-| Asia | 43 | × 1.69 | × 1.37 | × 1.46 |
-| Europe | 39 | × 1.82 | × 1.47 | × 1.50 |
-| North America | 64 | × 1.70 | × 1.38 | × 1.55 |
-| Oceania | 65 | × 1.69 | × 1.40 | × 1.50 |
-| South America | 63 | × 1.71 | × 1.36 | × 1.50 |
+| Nothing (main models) | 67 | × 1.69 | × 1.37 | × 1.49 |
+| Gambia, Algeria, Syria | 64 | × 1.55 | × 1.31 | × 1.40 |
+| Africa | 61 | × 1.57 | × 1.28 | × 1.43 |
+| Asia | 43 | × 1.69 | × 1.38 | × 1.46 |
+| Europe | 39 | × 1.83 | × 1.47 | × 1.51 |
+| North America | 64 | × 1.71 | × 1.38 | × 1.55 |
+| Oceania | 65 | × 1.70 | × 1.40 | × 1.50 |
+| South America | 63 | × 1.72 | × 1.36 | × 1.50 |
 
-All p < 0.001. Leaving out one country at a time, the ratio stays between × 1.63 and × 1.71 (× 1.29 to × 1.39 with the controls, all p < 0.001).
+All p < 0.001. Leaving out one country at a time, the ratio stays between × 1.64 and × 1.72 (× 1.29 to × 1.39 with the controls, all p < 0.001).
 
-**City controls.** The city model holds with each city's population (CROWD mapping), its pedestrians per hour, the audit's road mix (shares of windows on roads of 4 or more lanes, on motorways, with transit stops, in urban areas) and the country's GDP, urban share and road deaths: × 1.35 per 10 points (158 cities in 64 countries, p < 0.001), and × 1.34 with the metro area's product per person added (95 cities with it, p < 0.001). Comparing cities only with others in their own country (country fixed effects, 148 cities in the 49 countries with two or more) gives × 1.14 (p = 0.02), and × 1.25 with the city controls (p < 0.001). Of the controls only pedestrians per hour is clearly related to the rate (in `audit_models.json`, `city_controlled`).
+**City controls.** The city model holds with each city's population (CROWD mapping), its pedestrians per hour, the audit's road mix (shares of windows on roads of 4 or more lanes, on motorways, with transit stops, in urban areas) and the country's GDP, urban share and road deaths: × 1.35 per 10 points (158 cities in 64 countries, p < 0.001), and × 1.35 with the metro area's product per person added (95 cities with it, p < 0.001). Comparing cities only with others in their own country (country fixed effects, 148 cities in the 49 countries with two or more) gives × 1.14 (p = 0.02), and × 1.25 with the city controls (p < 0.001). Of the controls only pedestrians per hour is clearly related to the rate (in `audit_models.json`, `city_controlled`).
 
-**Why segments show no effect.** Within a country, the three windows of one segment agree little beyond chance (ICC 0.13), so a segment's share of windows without a facility has a reliability of about 0.31 (Spearman-Brown) and any segment-level effect is mostly hidden by noise. At the window itself the audit does predict crossings: unmarked crossings that start within 15 s of a window the audit codes without a facility are × 2.8 as frequent as near a window with one (country fixed effects, p = 0.001), and × 2.0 when the window is compared with the other windows of its own segment (p = 0.048). Marked crossings fall where there is no facility (× 0.16), as stage 2's definition implies. `scripts/crowd/audit_within.py` writes these to `docs/audit_within.json` (margins of 0, 5, 15 and 30 s).
+**Why segments show no effect.** Within a country, the three windows of one segment agree little beyond chance (ICC 0.13), so a segment's share of windows without a facility has a reliability of about 0.31 (Spearman-Brown) and any segment-level effect is mostly hidden by noise. At the window itself the audit does predict crossings: unmarked crossings that start within 15 s of a window the audit codes without a facility are × 3.5 as frequent as near a window with one (country fixed effects, p < 0.001), and × 2.4 when the window is compared with the other windows of its own segment (p = 0.03). Marked crossings fall where there is no facility (× 0.16), as stage 2's definition implies. The crossings are those of the run each summary counted (a segment run more than once contributes one run; `scripts/crowd/counted_runs.py`), and none of the audited segments is left out. `scripts/crowd/audit_within.py` writes these to `docs/audit_within.json` (margins of 0, 5, 15 and 30 s, with 95% intervals).
 
-**Second audit model.** Gemma 4 31B (`google/gemma-4-31B-it-qat-w4a16-ct`, same prompt, schema, frames and settings; `spike/audit_queue.sh` with `MODEL=gemma4-31b RUN=gemma`) coded 8,530 windows; 8,509 in all 67 countries have answers from both models (the rest lacked complete frames when they were cut again). The models agree on whether a window has a crossing facility in 90.5% of windows (Cohen's κ = 0.78; facility classes κ = 0.66, crossing demand κ = 0.79) and find similar shares without one (69% against 67%). With Gemma's audit the country ratio is × 1.71 per 10 points (× 1.37 with controls) and the city ratio × 1.55 (× 1.36 with city controls), against × 1.69, × 1.36, × 1.53 and × 1.37 with Qwen on the same windows (all p < 0.001). Within country it is weaker: × 1.13 (p = 0.08), × 1.19 with city controls (p = 0.005), against × 1.20 (p = 0.002) with Qwen. Agreement in `docs/audit_gemma_agreement.json`, models in `docs/audit_models_gemma.json`.
+**Second audit model.** Gemma 4 31B (`google/gemma-4-31B-it-qat-w4a16-ct`, same prompt, schema, frames and settings; `spike/audit_queue.sh` with `MODEL=gemma4-31b RUN=gemma`) coded 8,515 windows; 8,478 in all 67 countries have answers from both models and are in the final data (the rest lacked complete frames when they were cut again, or lie in footage the final data leave out). The models agree on whether a window has a crossing facility in 90.5% of windows (Cohen's κ = 0.78; facility classes κ = 0.66, crossing demand κ = 0.79) and find similar shares without one (69% against 67%). With Gemma's audit the country ratio is × 1.72 per 10 points (× 1.37 with controls) and the city ratio × 1.56 (× 1.36 with city controls), against × 1.69, × 1.36, × 1.54 and × 1.37 with Qwen on the same windows (all p < 0.001). Within country it is weaker: × 1.13 (p = 0.09), × 1.19 with city controls (p = 0.005), against × 1.20 (p = 0.002) with Qwen. Agreement in `docs/audit_gemma_agreement.json`, models in `docs/audit_models_gemma.json`.
 
-**Streets or culture.** In the 60 countries with all five measures, the audited share without a facility, GDP per capita, the urban share, road deaths and societal trust together explain 61% of the variance of the log rate of unmarked crossings. Of the explained part (Shapley decomposition), the street takes 37%, income 35%, road deaths 10%, trust 9% and the urban share 9%. Trust adds nothing once the street and controls are in (× 0.99 per 10 points, p = 0.79), and does not track which countries cross more or less than their streets predict (ρ = −0.08). In the 45 countries with a rule set, a statutory offence makes no difference (× 1.18, p = 0.42); an enforcement rating of strict or moderate goes with × 0.74 (p = 0.07). `scripts/crowd/streets_or_culture.py` writes `docs/streets_or_culture.json` and the per-country `docs/streets_or_culture_countries.csv`; the figure from `scripts/crowd/plot_streets_culture.py`.
+**Streets or culture.** In the 60 countries with all five measures, the audited share without a facility, GDP per capita, the urban share, road deaths and societal trust together explain 61% of the variance of the log rate of unmarked crossings. Of the explained part (Shapley decomposition), the street and income take about the same share (37% and 35%; alone each explains 51% of the variance), road deaths 10%, trust 9% and the urban share 9%. Trust adds nothing once the street and controls are in (× 0.99 per 10 points, p = 0.85), and does not track which countries cross more or less than their streets predict (ρ = −0.08). In the 45 countries with a rule set, a statutory offence makes no difference (× 1.19, p = 0.40); an enforcement rating of strict or moderate goes with × 0.75 (p = 0.08). `scripts/crowd/streets_or_culture.py` writes `docs/streets_or_culture.json` and the per-country `docs/streets_or_culture_countries.csv`; the figure from `scripts/crowd/plot_streets_culture.py`.
 
 [![streets_or_culture](docs/images/streets_or_culture.png)](https://htmlpreview.github.io/?https://github.com/crowd-dataset/crowd-jaywalking/blob/main/docs/images/streets_or_culture.html)
 
@@ -443,7 +455,7 @@ For each person who crossed, with or without a marking, the movement is measured
 * **Crossed with others**: another person's crossing in the same segment overlapped theirs within 1 s.
 * **Vehicles in view**: the mean number of cars, buses, trucks and motorcycles in the CROWD tracks from 1 s before to 1 s after the crossing.
 
-Because these are measured in the image of a moving camera, the two groups are compared only **within** a country, where the footage is alike, and only where there are at least 20 crossings without a marking (56 countries; Australia, Belarus, China, Croatia, Hong Kong, Hungary, Japan, Norway, Romania, Singapore and Taiwan are left out). Movement could be measured for 7,795 crossings without a marking and 56,393 at one. The values with 95% intervals are in [`docs/crossing_movement.csv`](docs/crossing_movement.csv).
+Because these are measured in the image of a moving camera, the two groups are compared only **within** a country, where the footage is alike, and only where there are at least 20 crossings without a marking (56 countries; Australia, Belarus, China, Croatia, Hong Kong, Hungary, Japan, Norway, Romania, Singapore and Taiwan are left out). Movement could be measured for 7,795 crossings without a marking and 56,393 at one. The values with 95% intervals are in [`docs/crossing_movement.csv`](docs/crossing_movement.csv). The movement measures are computed on the run as counted, all 18,019 segments, because the per-crossing values were not kept. They therefore include 355 crossings that are not in the final data (349 in the 68 segments left out since, 6 in stretches cut out) and 48 that the timing correction moved out of their group, and they lack the 254 that it moved into a group. Whatever the values of these crossings, the pooled percentages stay within these ranges: crossed with others 30.8–33.3% without a marking and 69.7–70.5% at one; stopped mid-crossing 8.1–10.7% and 5.8–6.6%. The largest possible changes in one country are in Myanmar without a marking (at most 20 of 316 crossings removed and 48 added; crossed with others 18.0–37.8%, stopped 3.5–23.3%) and Venezuela at a marking (at most 35 of 215 removed; 48.3–67.8% and 0.0–12.8%). The share that crossed with others stays lower without a marking than at one in all 56 countries under every allocation, and no country enters or leaves the 56 compared. Bounds from `scripts/crowd/movement_bounds.py`, in [`docs/movement_bounds.json`](docs/movement_bounds.json) and per country in [`docs/movement_bounds.csv`](docs/movement_bounds.csv).
 
 [![Movement of people crossing without a marking and at one, per country](docs/images/crossing_movement.png)](https://htmlpreview.github.io/?https://github.com/crowd-dataset/crowd-jaywalking/blob/main/docs/images/crossing_movement.html)
 
@@ -513,55 +525,60 @@ Because these are measured in the image of a moving camera, the two groups are c
 
 ### Stage 3 on CROWD: is it jaywalking in law?
 
-Stage 3 (`scripts/law/run_jaywalking_law.py`, Qwen3.5-27B at 4-bit) judged the crossings without a marking of 40 countries against the country's rule set: eleven of the first sixteen, and the 29 of the 51 countries added last that have a rule set (2,404 claims: 781 `JAYWALKING`, 580 `NOT_JAYWALKING`, 1,043 `INSUFFICIENT_EVIDENCE`). The evidence images of the runs that kept none were drawn again with `scripts/law/rebuild_evidence.py --fetch`, which cuts each claim clip again from its CROWD video and deletes it afterwards. Where a condition is judged on the approach (Bangladesh's `BGD-R3`), it also saves the approach views to `jaywalking_law/approach_frames`, which stage 3 then uses without the clip. Bangladesh, China, Japan, France and Denmark, part of India and the last few segments of Sweden and Vietnam are not judged yet.
+Stage 3 (`scripts/law/run_jaywalking_law.py`, Qwen3.5-27B at 4-bit) judged the crossings without a marking of the 45 countries that have a rule set against it: all of the first sixteen, and the 29 of the 51 countries added last that have one. In the final data these countries have 4,380 crossings without a marking, and 4,344 of them have a verdict (1,118 `JAYWALKING`, 1,607 `NOT_JAYWALKING`, 1,619 `INSUFFICIENT_EVIDENCE`); the other 36 became unmarked only through the corrected labels of the final data and were not judged. In Russia the verdicts were made on a second copy of the counted segments and are linked to the counted crossing where both copies read the same detection file and gave the same stage-2 label (`configs/law_second_copy.csv`, `scripts/crowd/law_second_copy.py`). The evidence images of the runs that kept none were drawn again with `scripts/law/rebuild_evidence.py --fetch`, which cuts each claim clip again from its CROWD video and deletes it afterwards. Where a condition is judged on the approach (Bangladesh's `BGD-R3`), it also saves the approach views to `jaywalking_law/approach_frames`, which stage 3 then uses without the clip.
 
 | Country | Without a marking | Judged | `JAYWALKING` | `NOT_JAYWALKING` | `INSUFFICIENT_EVIDENCE` | What decides it |
 | --- | ---: | ---: | ---: | ---: | ---: | --- |
 | Türkiye | 135 | 135 | 135 | 0 | 0 | Crossing anywhere other than a marked crossing is an offence |
 | Indonesia | 75 | 75 | 74 | 0 | 1 | Crossing outside a designated crossing facility |
-| Thailand | 59 | 59 | 55 | 0 | 4 | Crossing outside a designated crossing area |
+| Thailand | 62 | 59 | 55 | 0 | 4 | Crossing outside a designated crossing area |
 | Poland | 43 | 43 | 4 | 0 | 39 | Only where a crossing is available (as South Africa), or using a phone while crossing (the 4) |
 | South Korea | 23 | 23 | 20 | 0 | 3 | Crossing outside a crosswalk |
+| China | 19 | 19 | 19 | 0 | 0 | Crossing outside a designated crossing, or against the signal |
+| Japan | 13 | 13 | 12 | 1 | 0 | Crossing outside a designated crossing, or against the signal |
 | Brazil | 43 | 43 | 0 | 25 | 18 | An offence only where traffic is controlled or a footbridge is not used |
 | United States | 25 | 25 | 2 | 15 | 8 | By state: New York City decriminalised, California needs a hazard, most other states undecided |
-| Sweden | 67 | 60 | 0 | 60 | 0 | No offence |
-| South Africa | 95 | 95 | 0 | 1 | 94 | Only where a crossing is available, with no distance: undecided from a dashcam view |
-| Vietnam | 111 | 104 | 0 | 0 | 104 | The same as South Africa |
-| India | 248 | 136 | 0 | 0 | 136 | The rule set names no conditions |
+| Sweden | 67 | 67 | 0 | 67 | 0 | No offence |
+| Bangladesh | 900 | 899 | 19 | 880 | 0 | Only where a crossing facility exists |
+| France | 49 | 49 | 0 | 49 | 0 | Only when a marked crossing is within 50 metres |
+| South Africa | 94 | 93 | 0 | 1 | 92 | Only where a crossing is available, with no distance: undecided from a dashcam view |
+| Denmark | 62 | 62 | 0 | 0 | 62 | Only where a crossing is available (as South Africa) |
+| Vietnam | 115 | 110 | 0 | 0 | 110 | The same as South Africa |
+| India | 248 | 248 | 0 | 0 | 248 | The rule set names no conditions |
 | *Added in the 67-country set* | | | | | | |
-| Philippines | 261 | 261 | 259 | 0 | 2 | Crossing outside a designated pedestrian area |
+| Philippines | 258 | 258 | 256 | 0 | 2 | Crossing outside a designated pedestrian area |
 | Jordan | 142 | 142 | 142 | 0 | 0 | Crossing outside a designated crossing |
 | Iran | 90 | 90 | 90 | 0 | 0 | Crossing other than at a designated crossing point |
 | Malaysia | 82 | 82 | 75 | 1 | 6 | Crossing outside a designated crossing |
-| Canada | 61 | 61 | 49 | 3 | 9 | Crossing outside a designated crossing |
+| Canada | 60 | 60 | 49 | 3 | 8 | Crossing outside a designated crossing |
 | Ukraine | 47 | 47 | 47 | 0 | 0 | Crossing outside a designated crossing, or against the light |
-| Germany | 53 | 53 | 44 | 9 | 0 | Not using an available crossing, or crossing against a red signal |
+| Germany | 58 | 53 | 44 | 9 | 0 | Not using an available crossing, or crossing against a red signal |
 | Spain | 41 | 41 | 41 | 0 | 0 | Crossing outside a designated crossing, or against the signal |
 | Romania | 18 | 18 | 18 | 0 | 0 | Crossing outside a crosswalk |
 | Hungary | 16 | 16 | 15 | 0 | 1 | Crossing outside a designated crosswalk |
 | Russia | 34 | 34 | 1 | 33 | 0 | Crossing outside a designated crossing, or obstructing traffic |
 | Australia | 13 | 13 | 0 | 13 | 0 | An offence only with a crossing within 20 metres |
-| Austria | 86 | 86 | 0 | 86 | 0 | Only where a crossing is available within a short distance |
+| Austria | 85 | 85 | 0 | 85 | 0 | Only where a crossing is available within a short distance |
 | Belgium | 40 | 40 | 0 | 40 | 0 | Only where a crossing point is nearby |
 | Estonia | 28 | 28 | 0 | 28 | 0 | Only with a crossing within 30 metres |
 | Finland | 36 | 36 | 0 | 36 | 0 | Only where a crosswalk is available at the location |
 | Greece | 89 | 89 | 0 | 0 | 89 | The rule set names no conditions |
-| Ireland | 24 | 24 | 0 | 24 | 0 | No offence |
+| Ireland | 23 | 23 | 0 | 23 | 0 | No offence |
 | Italy | 47 | 47 | 0 | 47 | 0 | Only where a crossing is available at the location |
 | Mexico | 209 | 209 | 0 | 0 | 209 | The rule set names no conditions |
 | Netherlands | 61 | 61 | 0 | 61 | 0 | Only where a marked crossing is present at the location |
 | New Zealand | 21 | 21 | 0 | 21 | 0 | No offence |
-| Nigeria | 260 | 260 | 0 | 0 | 260 | The rule set names no conditions |
+| Nigeria | 256 | 255 | 0 | 0 | 255 | The rule set names no conditions |
 | Norway | 20 | 20 | 0 | 20 | 0 | Only where a crossing is available at the location |
-| Pakistan | 459 | 459 | 0 | 0 | 459 | The rule set names no conditions |
-| Portugal | 40 | 40 | 0 | 40 | 0 | Only with a crosswalk within 50 metres |
+| Pakistan | 475 | 456 | 0 | 0 | 456 | The rule set names no conditions |
+| Portugal | 36 | 35 | 0 | 35 | 0 | Only with a crosswalk within 50 metres |
 | Singapore | 9 | 9 | 0 | 3 | 6 | Only with a crossing or footbridge within 50 metres |
 | Switzerland | 55 | 55 | 0 | 53 | 2 | Against a red signal, or not using an available crossing |
-| United Kingdom | 62 | 62 | 0 | 62 | 0 | No offence |
+| United Kingdom | 58 | 58 | 0 | 58 | 0 | No offence |
 
 * **The verdict follows the wording of the law more than the scene.** Where the law forbids crossing outside a marked crossing (Türkiye, Indonesia, Thailand, South Korea), nearly every crossing without a marking is `JAYWALKING`. Where it applies only where a crossing is available and sets no distance (South Africa, Vietnam), a short dashcam view cannot settle it, and nearly all are `INSUFFICIENT_EVIDENCE`. Brazil forbids it only where traffic is controlled or a footbridge is there, which a crossing away from any marking rarely is.
 * **Poland: a condition that asks two things.** `POL-T1` ("a crossing is available and the pedestrian does not use it") was answered YES in all 43 claims at first, in 35 of them while the VLM wrote that no crossing was present, so all 43 came out `JAYWALKING`. The hand-added condition `POL-X1` now asks only whether a crossing is visible near the crossing place; when it is not (NO or UNKNOWN), `POL-T1` counts as UNKNOWN, as for South Africa and Vietnam. It was NO for all 43; the 4 still `JAYWALKING` are people using a phone while crossing (`POL-T3`).
-* **The 29 countries added last follow the same pattern.** Where crossing outside a designated crossing is the offence (the Philippines, Jordan, Iran, Malaysia, Canada, Ukraine, Spain, Hungary, Romania), nearly every claim is `JAYWALKING`. Where the law asks for an available crossing at or near the place (Austria, Italy, Belgium, the Netherlands, Estonia, Finland, Norway, Portugal, Australia), the VLM saw none and the claims are `NOT_JAYWALKING`; Germany is the exception, where it saw an available crossing in 44 of 53. Pakistan, Nigeria, Mexico and Greece have rule sets that name no conditions, so all their claims are `INSUFFICIENT_EVIDENCE`. In Russia, 33 of 34 are `NOT_JAYWALKING`: in 26 the VLM judged neither crossing outside a designated crossing nor obstructing traffic as shown.
+* **The 29 countries added last follow the same pattern.** Where crossing outside a designated crossing is the offence (the Philippines, Jordan, Iran, Malaysia, Canada, Ukraine, Spain, Hungary, Romania), nearly every claim is `JAYWALKING`. Where the law asks for an available crossing at or near the place (Austria, Italy, Belgium, the Netherlands, Estonia, Finland, Norway, Portugal, Australia), the VLM saw none and the claims are `NOT_JAYWALKING`; Germany is the exception, where it saw an available crossing in 44 of 53. Pakistan, Nigeria, Mexico and Greece have rule sets that name no conditions, so all their claims are `INSUFFICIENT_EVIDENCE`. In Russia, 33 of 34 are `NOT_JAYWALKING`: in all 33 neither of the two offence conditions (`RUS-T1`, `RUS-T2`) was judged as shown.
 * The runs on Spike kept the claim clips but not the evidence images, so `rebuild_evidence.py` drew them again before stage 3 (`spike/law_queue.sh`); track files of a deleted download folder were fetched again first (`spike/fetch_missing_tracks.py`).
 * Per run, the verdicts are in `results/<run>/jaywalking_law/verdicts.jsonl` on the machine that ran it.
 
@@ -633,11 +650,56 @@ Edit `config` for paths and runs. When `default.config` gains settings, add them
 * **CROWD tracks**: by default (`crowd_tracks_source` `"precomputed"`) the run uses the YOLO11x + BoT-SORT tracks CROWD has already computed, one `<video_id>_<start_second>_<fps>.csv` per segment in its `bbox` folder (`/media/salam/crowd-tue-3/pedestrians_in-youtube/data/bbox`). They are read from `crowd_bbox_dirs` when that folder is mounted, otherwise downloaded from the same file server as the videos (`crowd_bbox_ftp_folder` below each of `crowd_bbox_ftp_aliases`) into `crowd_bbox_download_dir`. A segment without a track file is recorded in `errors.csv` (stage `tracks`), not tracked again. The videos are still needed for the evidence images.
 * **Jaywalking laws**: `data/Global_Jaywalking_Laws.pdf`, converted into `configs/jaywalking_rules.json` (committed).
 
+### Boxes and frames
+
+A CROWD box file `{video}_{start}_{fps}.csv` was made by YOLO on a clip that CROWD cut from the upload with MoviePy
+1.0.3, so its frame-count k is the k-th frame of that clip, not the k-th frame of the upload after round(start x
+fps). The clip runs at r, the stream's `r_frame_rate` (not OpenCV's average rate), so frame-count k is about the
+frame at start + (k - 1) / r. It starts with the upload's first frame at or after the start when MoviePy seeks to
+the start, and with the frame at or before it when start x r is at most 100 frames (MoviePy then reads from the
+upload's beginning). Where frames are missing in a variable-rate upload, the clip fills the gap as ffmpeg's
+constant-rate conversion does: the frame before the gap in its first round(gap + e - 0.6) slots (none for a
+one-frame gap), the frame after it in the rest. The functions that say this live in the CROWD repository
+(`pedestrians-in-youtube`, `utils/core/video_timing.py`); the gap rule there follows ffmpeg 7.1, and the version of
+ffmpeg behind the detection clips has not been checked here. This repository does not copy them:
+`scripts/core/box_timing.py` imports them from a checkout of the CROWD repository, by default the folder
+`pedestrians-in-youtube` next to this one, or the path in the environment variable `CROWD_TIMING_REPO`, and records
+the checkout's commit and the helper file's blob id (or a `COMMIT` file in a copy without git) in every output that
+depends on it, with `helper_tested` saying whether it is the helper the module was tested with. It is the only module
+that imports them; everything that pairs boxes with frames goes through it: the segment videos of the analysis
+(`scripts/crowd/crowd_source.py`), the clips for checking by eye, the keypoint crops, the clips and stills of the "at
+a marking" check (`spike/marking_stills.py`, reading the upload over HTTP by byte ranges). The rate r is read from
+the video header every time; when it cannot be read the step fails instead of falling back to the average rate.
+
+What was checked: on synthetic uploads that carry their frame number in the picture (25, 30000/1001, 60 and
+29807/1000 frames per second, and a variable-rate upload with r = 30 and one slot in seven missing), every frame
+paired by time equals the frame of the clip MoviePy 1.0.3 itself writes for the same segment (starts 0, 1, 2, 3, 4, 7
+and 17 s), read from the whole upload and from pieces copied over HTTP (`tests/test_box_timing.py`). A piece that
+starts after the segment start is read with the helper's own `segment_lead`, measured on a short piece that holds the
+start; only the helper's public interface is used. Nothing was checked on real uploads; at a gap of a variable-rate
+upload the pairing holds to within one frame.
+
+**The reported results used pairing by frame index** (`crowd_box_timing: "index"`). The two pairings agree on
+constant-rate uploads with a whole-number rate (25, 30, 60 frames per second); on an upload whose
+average rate differs from r (variable rate) the index pairing drifts and the boxes land on later frames, and at a
+start of 1 to 3 s with start x r not a whole number the segment video starts one frame after CROWD's clip. From now
+on runs use `"time"` (the default); a run's `details/*.json` and `summary.json` carry `box_timing` (mode, r, the
+helper's commit and blob), and a file without it was paired by index. In index mode nothing changes. Segment videos
+made in one mode are never reused in the other (`<clip>.timing.json` beside each clip records its mode).
+
+Since 8 and 9 December 2026 CROWD splits box files at confirmed cuts: a part that starts where the old file started
+keeps its name and frame-counts, a later part counts from 1 again and rows inside a cut are in no file.
+`scripts/crowd/box_parts.py` finds a record's frames in the current part from the current mapping (laptop only).
+
 ## Running
+
+Intermediate results of the analysis scripts are written under `work/` (the default output and input folders of the scripts below it), which is not part of the repository.
 
 | Step | Command | Notes |
 | --- | --- | --- |
 | Unit tests | `uv run python -m unittest discover -s tests` | No GPU or model weights needed |
+| Box timing tests | `uv run --with moviepy==1.0.3 --with imageio-ffmpeg==0.6.0 --with pytest python -m pytest tests/test_box_timing.py -s -rxX` | Needs ffmpeg and the CROWD repository checkout (see [Boxes and frames](#boxes-and-frames)); synthetic videos only |
+| Box files after the CROWD splits | `uv run --no-project -p 3.12 --with 'pandas>=3' python scripts/crowd/box_parts.py --summaries paper_data/stats/summary_*.json --output-dir <folder>` | Counts of analysed segments, crossings and review items whose frames are now in a later part or inside a cut; checks the translation against the CROWD repo's split log |
 | Track JAAD | `uv run python -u .\scripts\jaad\run_jaad_crossing_benchmark.py` | Once per `jaad_benchmark_split` (`train`, `val`, `test`); saves tracks to `jaad_benchmark_results` |
 | Stages 1 and 2 on JAAD, with the audit | `uv run python -u .\scripts\jaad\run_jaad_person_audit.py` | Split from `jaad_audit_split`; resumes after an interruption |
 | Stages 1 and 2 on CROWD | `uv run python -u .\scripts\crowd\run_crowd_analysis.py` | `crowd_max_segments` or `crowd_video_id` limit the run |
@@ -652,6 +714,7 @@ Edit `config` for paths and runs. When `default.config` gains settings, add them
 | Street audit on Spike | `spike/audit_queue.sh` with `STEP=frames` (`SHARD`, `SHARDS`, `FRAME_WORKERS`) and `STEP=vlm` | Frames of the windows from `sample_audit_windows.py` (`spike/audit_frames.py`, read over HTTP byte ranges; keep at most 8 readers on the CROWD file server), then the audit form per window with vLLM (`spike/audit_client.py`) |
 | Audit analysis | `uv run --with pandas --with statsmodels --with scipy python scripts/crowd/audit_analysis.py results/audit_windows.csv <answers folder> paper_data/stats/summary_*.json --controls docs/country_controls.csv --output-dir docs` | Segment, city and country models of unmarked crossings against the audit, with and without controls; writes `audit_by_country.csv`, `audit_by_city.csv` and `audit_models.json`. The controls come from `scripts/crowd/country_controls.py`; the figures from `uv run --with pandas --with matplotlib --with plotly python scripts/crowd/plot_audit.py docs --output-dir docs/images` |
 | Audit within segments | `uv run --no-project -p 3.12 --with 'pandas>=3' --with statsmodels python scripts/crowd/audit_within.py results/audit_windows.csv <answers folder> ~/crowd-jaywalking-results/results_all.pkl --output docs/audit_within.json` | Reliability of a segment's three audited windows, and unmarked and marked crossings near each window against its audit code; writes `audit_within.json` |
+| Per-person rows missing from the combined table | `uv run --no-project -p 3.12 --with 'pandas>=3' --with joblib --with numpy --with scikit-learn --with pyyaml --with opencv-python-headless python scripts/crowd/per_person_supplement.py ~/crowd-jaywalking-results/results_all.pkl paper_data/stats/summary_*.json --output ~/crowd-jaywalking-results/per_person_supplement.csv` | A few runs wrote `per_person_results.csv` before they had finished; rebuilds the rows of the segments they completed afterwards from their details (49 segments, 420 rows, 171 judged crossings) into a file next to the pickle, which `scripts/crowd/counted_runs.py` (the run each summary counted: the summary's own run, checked against its counts) adds to the table |
 | Streets or culture | `uv run --with pandas --with statsmodels --with scipy python scripts/crowd/streets_or_culture.py --summaries paper_data/stats/summary_*.json` | Shapley split of the country differences (streets, income, urban share, road deaths, trust) and the law terms (illegal, enforcement); writes `docs/streets_or_culture.json` and `docs/streets_or_culture_countries.csv` |
 | Hand-check review form | `REVIEW_DATA=<folder> REVIEW_PORT=8775 python3 scripts/review/review_server.py` | Web form for the two hand checks (claims and audit windows), one private link per reviewer; exports `/export/claims.csv` and `/export/audit.csv` (direct access only) |
 | Review clips | `python spike/review_clips.py claims_clips.csv audit_clips.csv <out>` | Cuts the short videos the form shows (claims with the person's box, audit windows) from the file server |
@@ -742,6 +805,7 @@ The settings of `default.config` (copy it to `config` and edit that). Paths are 
 | `crowd_keep_evidence` | `true` | Keep each segment's evidence frames and crops; `false` deletes them once the segment's details are saved (the tables and plots need only `details/`) |
 | `crowd_keep_tracking` | `true` | Keep each segment's track CSV; `false` deletes it once the details are saved |
 | `crowd_tracks_source` | `"precomputed"` | `"precomputed"`: CROWD's own track CSVs (`frame-count` 1 is the first frame of the segment). `"tracking"`: track each segment again with `tracking_model` |
+| `crowd_box_timing` | `"time"` | Which video frame a row of a CROWD box file belongs to (see [Boxes and frames](#boxes-and-frames)). `"time"`: frame-count k is the upload's frame on screen at segment start + (k - 1) / r, r the stream's nominal rate; `"index"`: frames counted from round(start x average rate), the pairing of the runs reported so far |
 | `crowd_bbox_dirs` | `["/media/salam/crowd-tue-3/pedestrians_in-youtube/data/bbox"]` | Local `bbox` folders searched first; missing folders are skipped. List of paths, may be empty |
 | `crowd_bbox_ftp_folder` | `"pedestrians_in-youtube/data/bbox"` | The `bbox` folder on the file server, relative to each alias (`v/<alias>/files/<folder>/<name>.csv`); `""` disables downloading |
 | `crowd_bbox_ftp_aliases` | `["data"]` | File server aliases searched for `crowd_bbox_ftp_folder`; `data` serves `/media/salam/crowd-tue-3` |
@@ -807,6 +871,11 @@ The first stage classifier alone, on the official JAAD test split (YOLO26x): tra
 ├── mapping.csv                   # CROWD videos, segments, and locations
 ├── configs/
 │   ├── botsort.yaml              # tracker settings
+│   ├── excluded_segments.csv     # 52 segments left out of every analysis (detection files withdrawn from CROWD)
+│   ├── final_rules.json          # rules of the final data (in force) and the lists below that they read
+│   ├── box_timing_corrected_labels.csv, box_timing_left_out.csv, timing_affected_segments.csv  # mistimed detection files: corrected labels, segments left out, all affected segments
+│   ├── playback_speed_reports.csv, playback_speed_stretches.csv, mapping_removed_videos.csv  # altered playback speed, videos out of the mapping
+│   ├── law_second_copy.csv       # stage-3 records of a second copy linked to the counted crossing
 │   └── jaywalking_rules.json     # 52 country rule sets: 51 from the PDF, Bangladesh by hand
 ├── scripts/                      # all code, by topic: library modules and the scripts that run them
 │   ├── core/                     # method (fixed settings), config, models, pipeline (stages 1 and 2), policy, evidence, tracking, vlm (prompts)
@@ -834,6 +903,7 @@ The first stage classifier alone, on the official JAAD test split (YOLO26x): tra
 │   │   ├── sample_audit_windows.py, audit_analysis.py, country_controls.py, plot_audit.py, make_audit_check.py  # street audit sample, analysis, controls, figures, check by hand
 │   │   ├── make_validation_sample.py     # claims to label by hand, per continent
 │   │   ├── summarise_runs.py, country_tables.py  # run summaries on each machine, merged into the country tables in docs
+│   │   ├── exclusions.py, check_exclusions.py, movement_bounds.py, audit_agreement.py  # withdrawn segments: removal, check, movement bounds; audit model agreement
 │   │   ├── run_keypoints.py              # body keypoints and head/body measures of the people who crossed without a marking
 │   │   └── make_verification_clips.py, sync_segmentation.py     # clips to check by eye, share the surface labels
 │   ├── law/

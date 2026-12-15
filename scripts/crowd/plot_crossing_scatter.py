@@ -27,6 +27,7 @@ from matplotlib.text import Text  # noqa: E402
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from scripts.crowd.plot_country_crossings import read_table, summarise  # noqa: E402
+from scripts.crowd.figure_files import save_matplotlib  # noqa: E402
 
 COLOUR = "#4C78A8"
 COMPARE_COLOUR = "#8C8C8C"
@@ -175,7 +176,7 @@ def main() -> None:
     if other:
         axis.legend(frameon=False, loc="lower right")
     arguments.output.parent.mkdir(parents=True, exist_ok=True)
-    figure.savefig(arguments.output, dpi=160)
+    save_matplotlib(figure, arguments.output, dpi=160)
     print(f"wrote {arguments.output}")
 
     if arguments.html:

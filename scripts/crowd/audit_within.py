@@ -12,22 +12,29 @@ effects and (b) also with the segment's own share of windows without a facility 
 Stage 2 calls a crossing at a marked crossing compliant, so the marked count falls where the audit sees no facility
 by construction; the unmarked count is the test.
 
+The crossings are those of the run each summary counted (scripts/crowd/counted_runs.py, with the rebuilt rows of
+per_person_supplement.csv next to the pickle when it is there): a segment run more than once contributes one run.
+Windows of a segment whose counted run is not available are left out of the crossing models and counted in the
+output; they are never taken as windows without crossings.
+
     uv run --no-project -p 3.12 --with 'pandas>=3' --with statsmodels python scripts/crowd/audit_within.py \
         results/audit_windows.csv <answers folder> ~/crowd-jaywalking-results/results_all.pkl \
-        --output docs/audit_within.json
+        --summaries paper_data/stats/summary_*.json --output docs/audit_within.json
 """
 
 from __future__ import annotations
 
 import argparse
 import json
-import pickle
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
 import statsmodels.api as sm
 import statsmodels.formula.api as smf
+
+from counted_runs import SUPPLEMENT, counted_people, counted_runs, load_summaries, with_supplement
+from exclusions import drop_excluded, load_results
 
 
 def icc(values: pd.Series, groups: pd.Series) -> float:
@@ -43,11 +50,15 @@ def main() -> None:
     parser.add_argument("windows", type=Path)
     parser.add_argument("answers", type=Path)
     parser.add_argument("results", type=Path, help="results_all.pkl (per_person and details of every run)")
+    parser.add_argument("--summaries", type=Path, nargs="+",
+                        default=sorted(Path("paper_data/stats").glob("summary_*.json")))
+    parser.add_argument("--supplement", type=Path, default=SUPPLEMENT,
+                        help="rebuilt per-person rows of counted runs missing from the table ('' for none)")
     parser.add_argument("--margins", type=int, nargs="+", default=[0, 5, 15, 30])
     parser.add_argument("--output", type=Path, required=True)
     arguments = parser.parse_args()
 
-    windows = pd.read_csv(arguments.windows)
+    windows = drop_excluded(pd.read_csv(arguments.windows))
     coded = {}
     for clip_id in windows.clip_id:
         path = arguments.answers / f"{clip_id}.json"
@@ -66,10 +77,27 @@ def main() -> None:
               "reliability_of_3_windows_within_country": 3 * within / (1 + 2 * within)}
 
     # Crossings of stage 2 in the audited segments, with their start time in the video.
-    results = pickle.loads(arguments.results.read_bytes())
+    results = load_results(arguments.results)
     fps = {key[2]: detail["fps"] for key, detail in results["details"].items()}
-    people = results["per_person"]
-    people = people[people.video_key.isin(windows.video_key)].drop_duplicates(["video_key", "person_id"])
+    segments, runs_of = load_summaries(arguments.summaries)
+    table = with_supplement(results["per_person"], arguments.supplement if str(arguments.supplement) else None)
+    audited = {k: segments[k] for k in windows.video_key.unique() if k in segments}
+    status = counted_runs(table, audited, runs_of)
+    people = counted_people(table, audited, status)
+    available = {k for k, c in status.items() if c.status in ("in_table", "zero")}
+    left_out = windows[~windows.video_key.isin(available)]
+    report["crossings_from"] = ("the run each summary counted (scripts/crowd/counted_runs.py"
+                                + (f", with {Path(arguments.supplement).name}" if str(arguments.supplement)
+                                   and Path(arguments.supplement).is_file() else "") + ")")
+    report["segments_by_status"] = {s: sum(c.status == s for c in status.values())
+                                    for s in ("in_table", "zero", "missing")}
+    report["segments_left_out"] = int(left_out.video_key.nunique())
+    report["windows_left_out"] = len(left_out)
+    judged = people.jaywalking_label.isin(["JAYWALKING", "COMPLIANT"])
+    report["judged_crossings_in_audited_segments"] = int((judged & people.video_key.isin(available)).sum())
+    report["judged_crossings_in_their_summaries"] = sum(int(audited[k]["jaywalking"]) + int(audited[k]["compliant"])
+                                                        for k in available)
+    windows = windows[windows.video_key.isin(available)]
     people = people.assign(second=people.start_second
                            + people.transition_start_frame / people.video_key.map(fps).fillna(30.0))
     times = {label: people[people.jaywalking_label == label].groupby("video_key").second.apply(np.array).to_dict()
@@ -89,9 +117,10 @@ def main() -> None:
                 clusters = {"groups": pd.factorize(data.video_key)[0]}
                 fit = smf.glm(formula, data, family=sm.families.NegativeBinomial(alpha=1.0),
                               exposure=data.exposure).fit(cov_type="cluster", cov_kwds=clusters)
+                low, high = np.exp(fit.conf_int().loc["none"])
                 report["models"][f"{name}_margin_{margin}s_{kind}"] = {
                     "crossings": int(data.y.sum()), "ratio_without_facility": float(np.exp(fit.params["none"])),
-                    "p": float(fit.pvalues["none"])}
+                    "ci95": [float(low), float(high)], "p": float(fit.pvalues["none"])}
     arguments.output.parent.mkdir(parents=True, exist_ok=True)
     arguments.output.write_text(json.dumps(report, indent=1), encoding="utf-8")
     print(json.dumps(report, indent=1))

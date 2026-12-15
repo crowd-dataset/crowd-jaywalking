@@ -259,6 +259,7 @@ class CrowdAnalysisRunner:
                         end_margin_seconds=float(
                             self.settings["trim_end_margin_seconds"]
                         ),
+                        timing=self.settings["box_timing"],
                     )
                     if pipeline is None:
                         pipeline = JaywalkingPipeline(self.config)
@@ -321,6 +322,8 @@ class CrowdAnalysisRunner:
                         "tracks_source": track_source,
                         "precomputed_tracks": str(track_file) if track_file else None,
                         "crossing_method": pipeline.crossing_method,
+                        # mode, r and the timing helper's commit; a payload without it was paired by index
+                        "box_timing": segment_video.timing,
                         "trim": {
                             "requested_start_second": segment_video.requested_start_second,
                             "requested_end_second": segment_video.requested_end_second,
@@ -368,6 +371,7 @@ class CrowdAnalysisRunner:
         _write_csv(self.output / "errors.csv", ERROR_FIELDS, failures)
 
         summary = self._summary(video_rows, person_rows, audit_rows, failures)
+        summary["box_timing"] = self._timing_summary()
         self._write_json(self.output / "summary.json", summary)
         self._print_summary(summary)
         return summary
@@ -518,6 +522,7 @@ class CrowdAnalysisRunner:
             "vehicle_types": self.settings["vehicle_types"],
             "bbox_ftp_folder": self.settings["bbox_ftp_folder"],
             "trim_end_margin_seconds": self.settings["trim_end_margin_seconds"],
+            "box_timing": self.settings["box_timing"],
             "crossing_decision_mode": classifier["decision_mode"],
             "crossing_classifier_model": str(model_path),
             "crossing_classifier_sha256": (
@@ -556,6 +561,24 @@ class CrowdAnalysisRunner:
                     "or configuration files. Use a new crowd_results directory."
                 )
         self._write_json(existing, manifest)
+
+    def _timing_summary(self) -> dict[str, Any]:
+        """Box timing of the run from its details: the modes (a payload without the key: index), the helper's
+        commits and r per video."""
+
+        modes: dict[str, int] = {}
+        commits: set[str] = set()
+        rates: dict[str, float] = {}
+        for path in sorted(self.details.glob("*.json")):
+            payload = json.loads(path.read_text(encoding="utf-8"))
+            timing = payload.get("box_timing") or {"mode": "index"}
+            modes[timing["mode"]] = modes.get(timing["mode"], 0) + 1
+            if timing.get("helper_commit"):
+                commits.add(str(timing["helper_commit"]))
+            if timing.get("rate"):
+                rates[str(payload.get("segment", {}).get("video_id", path.stem))] = float(timing["rate"])
+        return {"setting": self.settings["box_timing"], "segments_by_mode": modes,
+                "helper_commits": sorted(commits), "rate_by_video": rates}
 
     def _rebuild_tables(self) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
         videos: list[dict[str, Any]] = []

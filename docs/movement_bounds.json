@@ -1,0 +1,54 @@
+{
+ "JAYWALKING": {
+  "people": 7795,
+  "excluded_at_most": 74,
+  "stopped_pct": [
+   8.665,
+   9.623
+  ],
+  "with_others_pct": [
+   31.447,
+   32.405
+  ],
+  "stopped_pct_now": 9.532,
+  "with_others_pct_now": 32.097,
+  "final_data": {
+   "removed_at_most": 112,
+   "added_at_most": 89,
+   "stopped_pct": [
+    8.119,
+    10.705
+   ],
+   "with_others_pct": [
+    30.751,
+    33.338
+   ]
+  }
+ },
+ "COMPLIANT": {
+  "people": 56393,
+  "excluded_at_most": 275,
+  "stopped_pct": [
+   5.809,
+   6.299
+  ],
+  "with_others_pct": [
+   69.883,
+   70.373
+  ],
+  "stopped_pct_now": 6.269,
+  "with_others_pct_now": 70.03,
+  "final_data": {
+   "removed_at_most": 291,
+   "added_at_most": 165,
+   "stopped_pct": [
+    5.765,
+    6.576
+   ],
+   "with_others_pct": [
+    69.67,
+    70.48
+   ]
+  }
+ }
+}

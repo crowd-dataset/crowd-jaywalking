@@ -201,6 +201,7 @@ def main():
     hist = defaultdict(new_hist)
     flags = defaultdict(lambda: {f: 0 for f in FLAGS} | {"n": 0})
     skipped = 0
+    timing_modes, timing_commits = {}, set()
     done = set()
     for spec in args.run:
         name, selection = spec.split("=", 1)
@@ -226,6 +227,10 @@ def main():
             done.add(payload["video_key"])
             row, crossers = segment_summary(payload)
             segments.append(row)
+            timing = payload.get("box_timing") or {"mode": "index"}  # no record: paired by frame index
+            timing_modes[timing["mode"]] = timing_modes.get(timing["mode"], 0) + 1
+            if timing.get("helper_commit"):
+                timing_commits.add(str(timing["helper_commit"]))
             if not crossers:
                 continue
             fps = float(payload["fps"])
@@ -258,7 +263,8 @@ def main():
 
     out = {"segments": segments, "planned": planned, "failed_by_run": failed, "skipped_people": skipped,
            "planned_keys": {country: sorted(keys) for country, keys in planned_keys.items()},
-           "bins": BINS, "movement": hist, "flags": flags}
+           "bins": BINS, "movement": hist, "flags": flags,
+           "box_timing": {"segments_by_mode": timing_modes, "helper_commits": sorted(timing_commits)}}
     if args.validation:
         with open(args.validation, encoding="utf-8", newline="") as handle:
             rows = list(csv.DictReader(handle))

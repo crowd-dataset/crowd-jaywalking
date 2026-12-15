@@ -1,89 +1,163 @@
 {
- "windows": 10025,
- "segments": 3348,
- "icc": 0.24175997535821792,
- "icc_within_country": 0.1286687065013402,
- "reliability_of_3_windows_within_country": 0.30700281047248035,
+ "windows": 9994,
+ "segments": 3339,
+ "icc": 0.24117078065449796,
+ "icc_within_country": 0.12881733845508736,
+ "reliability_of_3_windows_within_country": 0.3072847961816053,
+ "crossings_from": "the run each summary counted (scripts/crowd/counted_runs.py, with per_person_supplement.csv)",
+ "segments_by_status": {
+  "in_table": 2264,
+  "zero": 1075,
+  "missing": 0
+ },
+ "segments_left_out": 0,
+ "windows_left_out": 0,
+ "judged_crossings_in_audited_segments": 22225,
+ "judged_crossings_in_their_summaries": 22225,
  "models": {
   "unmarked_margin_0s_within_country": {
-   "crossings": 51,
-   "ratio_without_facility": 4.813639796107408,
-   "p": 0.03852067423115242
+   "crossings": 53,
+   "ratio_without_facility": 4.945133710963351,
+   "ci95": [
+    1.1212745776071444,
+    21.80941930520975
+   ],
+   "p": 0.034759497504476114
   },
   "unmarked_margin_0s_within_segment": {
-   "crossings": 51,
-   "ratio_without_facility": 3.1449763442401215,
-   "p": 0.24531768153130584
+   "crossings": 53,
+   "ratio_without_facility": 3.5462172200668594,
+   "ci95": [
+    0.5329751678018194,
+    23.59520167471449
+   ],
+   "p": 0.19047802975544514
   },
   "marked_margin_0s_within_country": {
-   "crossings": 223,
-   "ratio_without_facility": 0.07004693063955864,
-   "p": 5.960835187314603e-19
+   "crossings": 224,
+   "ratio_without_facility": 0.06690245756206785,
+   "ci95": [
+    0.03709274221463798,
+    0.12066885758793919
+   ],
+   "p": 2.5368245049879e-19
   },
   "marked_margin_0s_within_segment": {
-   "crossings": 223,
-   "ratio_without_facility": 0.06921382855102959,
-   "p": 1.4146194604502992e-13
+   "crossings": 224,
+   "ratio_without_facility": 0.06528141428327529,
+   "ci95": [
+    0.032027555953652004,
+    0.1330623871828307
+   ],
+   "p": 5.856922128617369e-14
   },
   "unmarked_margin_5s_within_country": {
-   "crossings": 102,
-   "ratio_without_facility": 3.6112779029246114,
-   "p": 0.00837364306872496
+   "crossings": 106,
+   "ratio_without_facility": 3.633925278356093,
+   "ci95": [
+    1.4003719115166773,
+    9.429932734350006
+   ],
+   "p": 0.007999531186871488
   },
   "unmarked_margin_5s_within_segment": {
-   "crossings": 102,
-   "ratio_without_facility": 2.1181850209341246,
-   "p": 0.2007955026682987
+   "crossings": 106,
+   "ratio_without_facility": 2.2763212833512823,
+   "ci95": [
+    0.7269252128341652,
+    7.128159119472068
+   ],
+   "p": 0.15784626837939364
   },
   "marked_margin_5s_within_country": {
-   "crossings": 521,
-   "ratio_without_facility": 0.09208103668707097,
-   "p": 2.9870902536709456e-30
+   "crossings": 520,
+   "ratio_without_facility": 0.09371530152901991,
+   "ci95": [
+    0.0627667180440372,
+    0.13992380061218543
+   ],
+   "p": 5.434304725073151e-31
   },
   "marked_margin_5s_within_segment": {
-   "crossings": 521,
-   "ratio_without_facility": 0.1133816059041771,
-   "p": 4.2907013135277655e-17
+   "crossings": 520,
+   "ratio_without_facility": 0.11550140038629327,
+   "ci95": [
+    0.06994400167809385,
+    0.19073220249239806
+   ],
+   "p": 3.332626151889065e-17
   },
   "unmarked_margin_15s_within_country": {
-   "crossings": 200,
-   "ratio_without_facility": 2.7602754737253057,
-   "p": 0.0013261675660154596
+   "crossings": 201,
+   "ratio_without_facility": 3.4796434438615673,
+   "ci95": [
+    1.790123248558219,
+    6.763734567528025
+   ],
+   "p": 0.00023594215599571184
   },
   "unmarked_margin_15s_within_segment": {
-   "crossings": 200,
-   "ratio_without_facility": 1.9808781644943942,
-   "p": 0.04801891449938353
+   "crossings": 201,
+   "ratio_without_facility": 2.3832266852862336,
+   "ci95": [
+    1.0955847856950494,
+    5.1842354034307885
+   ],
+   "p": 0.028510679227192793
   },
   "marked_margin_15s_within_country": {
-   "crossings": 1108,
-   "ratio_without_facility": 0.15983211557292393,
-   "p": 5.297058132993481e-32
+   "crossings": 1110,
+   "ratio_without_facility": 0.1606005524253805,
+   "ci95": [
+    0.11837805198746741,
+    0.21788276632621068
+   ],
+   "p": 6.989072297683785e-32
   },
   "marked_margin_15s_within_segment": {
-   "crossings": 1108,
-   "ratio_without_facility": 0.2234422310905114,
-   "p": 1.1781675146706178e-13
+   "crossings": 1110,
+   "ratio_without_facility": 0.22577375319771864,
+   "ci95": [
+    0.15201385968600858,
+    0.33532329050964826
+   ],
+   "p": 1.6561697863648732e-13
   },
   "unmarked_margin_30s_within_country": {
-   "crossings": 333,
-   "ratio_without_facility": 2.2509536148259395,
-   "p": 0.0003471271152196211
+   "crossings": 339,
+   "ratio_without_facility": 2.6440657310658575,
+   "ci95": [
+    1.6626398576296222,
+    4.204809332649956
+   ],
+   "p": 3.992462586121857e-05
   },
   "unmarked_margin_30s_within_segment": {
-   "crossings": 333,
-   "ratio_without_facility": 1.8104435218159927,
-   "p": 0.02061288255576251
+   "crossings": 339,
+   "ratio_without_facility": 2.1205642090375383,
+   "ci95": [
+    1.2360815937085377,
+    3.6379415303479754
+   ],
+   "p": 0.006340867346872753
   },
   "marked_margin_30s_within_country": {
-   "crossings": 2012,
-   "ratio_without_facility": 0.2598083324635909,
-   "p": 1.6524841567462096e-27
+   "crossings": 2006,
+   "ratio_without_facility": 0.2619559651250487,
+   "ci95": [
+    0.20541037708938759,
+    0.33406748304022765
+   ],
+   "p": 3.547347061335424e-27
   },
   "marked_margin_30s_within_segment": {
-   "crossings": 2012,
-   "ratio_without_facility": 0.41693184051510757,
-   "p": 4.530778599826401e-08
+   "crossings": 2006,
+   "ratio_without_facility": 0.4219918769684048,
+   "ci95": [
+    0.3085852811762361,
+    0.5770759497942989
+   ],
+   "p": 6.562498721531673e-08
   }
  }
 }

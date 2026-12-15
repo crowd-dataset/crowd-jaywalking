@@ -1,0 +1,16 @@
+claim_a,claim_b,video_key,verdict,judged_by,judged_on
+c034,c173,crowd_epvbgWO6ocw_s000044_e002942,different people,boxes of both tracks in the same frames and both clips at the same video frame (an earlier verdict by eye had said same person),2026-12-14
+c108,c127,crowd_hjKv6PdJ6w_s000022_e006136,different people,boxes of both tracks in the same frames and both clips at the same video frame (an earlier verdict by eye had said same person),2026-12-14
+c210,c248,crowd_CIMI9-KcWew_s000010_e001197,different people,boxes of both tracks in the same frames and both clips at the same video frame (an earlier verdict by eye had said same person),2026-12-14
+c016,c235,crowd_Nmi7ScHF210_s000000_e002125,different people,boxes of both tracks in the same frames and both clips at the same video frame (an earlier verdict by eye had said same person),2026-12-14
+c061,c150,crowd_OiP3BQ4OiPQ_s000020_e004876,different people,boxes of both tracks in the same frames and both clips at the same video frame (an earlier verdict by eye had said same person),2026-12-14
+c014,c082,crowd_nTlGmGEMXaA_s000005_e000965,different people,boxes of both tracks in the same frames: more than two box widths apart (unclear by eye),2026-12-14
+c141,c175,crowd_nlQslIJsNqM_s000000_e001800,different people,boxes of both tracks in the same frames: more than two box widths apart (unclear by eye),2026-12-14
+c114,c210,crowd_CIMI9-KcWew_s000010_e001197,different people,boxes of both tracks in the same frames: more than two box widths apart (unclear by eye),2026-12-14
+c114,c248,crowd_CIMI9-KcWew_s000010_e001197,different people,boxes of both tracks in the same frames: more than two box widths apart (unclear by eye),2026-12-14
+c045,c132,crowd_NBYP5IcmjKo_s000000_e005587,different people,by eye on the claim clips,2026-12-13
+c166,c228,crowd_ZzJ2s1BTbug_s000005_e003785,different people,by eye on the claim clips,2026-12-13
+c099,c126,crowd_-sdGvJ_Cc4_s000000_e001487,different people,by eye on the claim clips,2026-12-13
+c139,c179,crowd_WkEq4mzsHnM_s000000_e000544,different people,by eye on the claim clips,2026-12-13
+c211,c216,crowd_hbsBgoVClgo_s000000_e000046,different people,by eye on the claim clips,2026-12-13
+c243,c280,crowd_0c9dRY0kDSg_s022719_e026436,different people,by eye on the claim clips,2026-12-13

@@ -31,9 +31,12 @@ import statsmodels.api as sm
 import statsmodels.formula.api as smf
 from scipy import stats
 
+from exclusions import drop_excluded, load_summary, read_windows
+
 
 def read_answers(windows: pd.DataFrame, folder: Path) -> pd.DataFrame:
     rows = []
+    windows = drop_excluded(windows)  # windows of excluded segments (configs/excluded_segments.csv)
     for clip_id in windows.clip_id:
         path = folder / f"{clip_id}.json"
         if not path.is_file():
@@ -57,7 +60,7 @@ def read_answers(windows: pd.DataFrame, folder: Path) -> pd.DataFrame:
 def segments_table(paths: list[Path]) -> pd.DataFrame:
     seen, rows = set(), []
     for path in sorted(paths):
-        for s in json.loads(path.read_text(encoding="utf-8"))["segments"]:
+        for s in load_summary(path)["segments"]:
             if s["video_key"] not in seen:
                 seen.add(s["video_key"])
                 rows.append(s)
@@ -82,7 +85,7 @@ def main() -> None:
     parser.add_argument("--output-dir", type=Path, default=Path("docs"))
     arguments = parser.parse_args()
 
-    windows = read_answers(pd.read_csv(arguments.windows), arguments.answers)
+    windows = read_answers(read_windows(arguments.windows), arguments.answers)
     segments = segments_table(arguments.summaries)
     report = {"windows_answered": len(windows)}
 

@@ -1,0 +1,13 @@
+{
+ "_about": "Rules of the final counted data (scripts/crowd/exclusions.py). in_force: true, in force since 2026-12-15; the environment variable CROWD_FINAL_RULES overrides it (CROWD_FINAL_RULES=off reads the run as counted, without the rules). Paths relative to the repository root. summaries, pickle, windows: the counted run as written, which stays unchanged. stretches: the confirmed sped-up or slowed stretches of the data set's speed scan as they stand at the final run (columns video_key, stretch as start-end in seconds of the video, kind, factor). law_second_copy: stage-3 records made on a second copy of a counted segment, linked to the counted crossing where both copies read the same detection file and gave the same stage-2 result (scripts/crowd/law_second_copy.py).",
+ "in_force": true,
+ "summaries": "paper_data/stats",
+ "pickle": "~/crowd-jaywalking-results/results_all.pkl",
+ "windows": "results/audit_windows.csv",
+ "corrected_labels": "configs/box_timing_corrected_labels.csv",
+ "left_out_timing": "configs/box_timing_left_out.csv",
+ "playback_reports": "configs/playback_speed_reports.csv",
+ "mapping_removed": "configs/mapping_removed_videos.csv",
+ "stretches": "configs/playback_speed_stretches.csv",
+ "law_second_copy": "configs/law_second_copy.csv"
+}

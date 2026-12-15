@@ -29,7 +29,9 @@ import cv2
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 
+from scripts.core import box_timing  # noqa: E402
 from scripts.core.config import ProjectConfig  # noqa: E402
+from scripts.crowd.crowd_source import segment_timing_mode  # noqa: E402
 from scripts.crowd.crowd_analysis import CrowdAnalysisRunner  # noqa: E402
 
 FFMPEG = shutil.which("ffmpeg") or ""
@@ -86,25 +88,42 @@ def track_boxes(bbox_dirs: list[Path], row: dict[str, str]) -> dict[int, tuple[f
     return boxes
 
 
-def write_clip(source: Path, offset_seconds: float, row: dict[str, str], output: Path, bbox_dirs: list[Path]) -> float:
-    """Cut the crossing out of ``source`` (whose time 0 is ``offset_seconds`` into the segment)."""
+def write_clip(source: Path, offset_seconds: float, row: dict[str, str], output: Path, bbox_dirs: list[Path],
+               timing: str = "time") -> float:
+    """Cut the crossing out of ``source`` (whose time 0 is ``offset_seconds`` into the segment).
+
+    timing "time" with the source video: box frame-count k on the frame on screen at its time (CROWD timing helper,
+    scripts/core/box_timing.py), the clip written at r; with a segment video cut in time mode, its frames are
+    counted (frame f is frame-count f + 1). timing "index": frames counted from round(offset x average rate), as
+    before.
+    """
 
     capture = cv2.VideoCapture(str(source))
     fps = capture.get(cv2.CAP_PROP_FPS) or 30.0
     width, height = int(capture.get(3)), int(capture.get(4))
+    timed = None
+    if timing == "time" and offset_seconds:
+        capture.release()
+        fps = box_timing.file_rate(source)
+        timed = box_timing.BoxFrames(source, offset_seconds, fps)
     first = max(1, int(row["track_start_frame"]))
     last = int(row["track_end_frame"])
     start_frame = max(1, int(first - PAD_SECONDS * fps))
     end_frame = min(last + int(PAD_SECONDS * fps), start_frame + int(MAX_SECONDS * fps))
     boxes = track_boxes(bbox_dirs, row)
-    capture.set(cv2.CAP_PROP_POS_FRAMES, round(offset_seconds * fps) + start_frame - 1)
+    if timed is None:
+        capture.set(cv2.CAP_PROP_POS_FRAMES, round(offset_seconds * fps) + start_frame - 1)
     colour = COLOURS[row["group"]]
     caption = f"{row['country']} | {row['group']} | person {row['person_id']}"
     with tempfile.TemporaryDirectory() as folder:
         raw = Path(folder) / "raw.mp4"
         writer = cv2.VideoWriter(str(raw), cv2.VideoWriter_fourcc(*"mp4v"), fps, (width, height))
         for frame_number in range(start_frame, end_frame + 1):
-            ok, image = capture.read()
+            if timed is not None:
+                image = timed.frame(frame_number)
+                ok = image is not None
+            else:
+                ok, image = capture.read()
             if not ok:
                 break
             box = boxes.get(frame_number)
@@ -116,10 +135,15 @@ def write_clip(source: Path, offset_seconds: float, row: dict[str, str], output:
             cv2.putText(image, caption, (10, 27), cv2.FONT_HERSHEY_SIMPLEX, 0.8, colour, 2)
             writer.write(image)
         writer.release()
-        capture.release()
+        if timed is not None:
+            timed.close()
+        else:
+            capture.release()
         output.parent.mkdir(parents=True, exist_ok=True)
         subprocess.run([FFMPEG, "-v", "error", "-y", "-i", str(raw), "-c:v", "libx264", "-pix_fmt", "yuv420p",
                         "-crf", "23", "-an", str(output)], check=True)
+    if timed is not None:
+        return box_timing.box_time(int(row["start_second"]), start_frame, fps)
     return (int(row["start_second"]) * fps + start_frame - 1) / fps
 
 
@@ -132,6 +156,8 @@ def main() -> None:
     parser.add_argument("--seed", type=int, default=0)
     parser.add_argument("--skip-video", nargs="*", default=[], help="video ids not to use, such as a huge source")
     parser.add_argument("--output", type=Path, help="clip folder (default: <run>/verification_clips)")
+    parser.add_argument("--box-timing", choices=("time", "index"), default="time",
+                        help="time: boxes on the frame at their time (CROWD timing helper); index: as before")
     arguments = parser.parse_args()
     run = arguments.run.resolve()
     rows = list(csv.DictReader((run / "per_person_results.csv").open(encoding="utf-8", newline="")))
@@ -148,7 +174,8 @@ def main() -> None:
     for number, row in enumerate(chosen, start=1):
         name = "/".join((row["country"], row["group"], f"{row['video_key']}_person{row['person_id']}.mp4"))
         segment = Path(row["video_path"])
-        if segment.is_file():
+        # in time mode a segment video cut by frame index is not used: the source video is read by time instead
+        if segment.is_file() and (arguments.box_timing == "index" or segment_timing_mode(segment) == "time"):
             source, offset = segment, 0.0
         else:
             if cached_id != row["video_id"]:
@@ -163,7 +190,7 @@ def main() -> None:
                 cached_id, cached_path, downloaded = row["video_id"], prepared.path, prepared.downloaded_this_run
             source, offset = cached_path, float(row["start_second"])
         try:
-            seconds = write_clip(source, offset, row, output / name, bbox_dirs)
+            seconds = write_clip(source, offset, row, output / name, bbox_dirs, arguments.box_timing)
         except Exception as error:  # keep going; list the failure
             print(f"[{number}/{len(chosen)}] FAILED {name}: {type(error).__name__}: {error}")
             continue
@@ -182,6 +209,7 @@ def main() -> None:
         print(f"[{number}/{len(chosen)}] {name}")
     if downloaded and cached_path:
         cached_path.unlink(missing_ok=True)
+    (output / "box_timing.json").write_text(json.dumps(box_timing.provenance(arguments.box_timing)), encoding="utf-8")
     with (output / "index.csv").open("w", encoding="utf-8", newline="") as handle:
         writer = csv.DictWriter(handle, fieldnames=list(index[0]))
         writer.writeheader()

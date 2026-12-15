@@ -27,6 +27,7 @@ button:disabled{opacity:.45;cursor:default}
 .video video{display:block;width:100%;max-height:62vh;background:#111}
 .vctl{display:flex;gap:8px;align-items:center;margin:0 0 12px;flex-wrap:wrap}
 .pics{margin:6px 0 4px;color:var(--muted);font-size:13px}
+.novid{margin:0 0 10px;padding:8px 12px;background:var(--card);border:1px solid var(--line);border-radius:8px}
 .frames{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:8px}
 figure{margin:0}
 figure img{width:100%;aspect-ratio:16/9;object-fit:contain;border-radius:6px;cursor:zoom-in;display:block;
@@ -62,11 +63,13 @@ let D = null, A = {}, check = null, pos = 0;
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
 const api = p => p + (p.includes('?') ? '&' : '?') + 'k=' + encodeURIComponent(K);
+// a media address carries the file's modification time, so a replaced file is not shown from the browser's cache
+const media = (kind, p) => api(kind + p + '?v=' + encodeURIComponent((D.versions || {})[p] || ''));
 
 function complete(c, e, it) {
   if (!e) return false;
   if (c === 'law') return it.conditions.every(([id]) => !!e[id]);
-  if (c === 'claims' && (e.q1 === 'no' || e.q1 === 'unclear')) return true;
+  if ((c === 'claims' || c === 'marking') && (e.q1 === 'no' || e.q1 === 'unclear')) return true;
   return !!e.q1 && !!e.q2;
 }
 function doneCount(c) { return D.items[c].filter(i => complete(c, A[c][i.id], i)).length; }
@@ -111,12 +114,20 @@ function header() {
   $('#fill').style.width = (100 * d / n) + '%';
 }
 
+function taskList() {
+  const letters = Object.keys(D.checks).filter(c => D.items[c].length)
+    .map(c => (D.checks[c].title.match(/^Task (\w)/) || [])[1]).filter(Boolean);
+  const words = ['no', 'one', 'two', 'three', 'four', 'five'];
+  const names = letters.length > 1 ? letters.slice(0, -1).join(', ') + ' and ' + letters[letters.length - 1] : letters.join('');
+  return `${words[letters.length] || letters.length} tasks (${names})`;
+}
+
 function renderHome() {
   check = null; header();
   $('#main').innerHTML = `<div class="intro"><p>Thank you for helping. We test whether a computer correctly
     reads dashcam videos from cities around the world. You see what the computer looked at and answer a few short
     questions per item; we compare your answers with the computer's.</p>
-    <ul><li>There are up to three tasks (A, B and C). Do them in any order, and stop and come back whenever you like: every answer
+    <ul><li>There are up to ${taskList()}. Do them in any order, and stop and come back whenever you like: every answer
     is saved at once, and this link brings you back to where you stopped.</li>
     <li>Each task opens with its instructions. Please read them once before the first item; you can open them again
     on every item (&ldquo;How to answer&rdquo;).</li>
@@ -142,7 +153,7 @@ function refresh() {
   header();
   const e = A[check][D.items[check][pos].id] || {};
   document.querySelectorAll('.choices button').forEach(b => b.classList.toggle('on', e[b.dataset.q] === b.dataset.v));
-  if (check === 'claims') {
+  if (check === 'claims' || check === 'marking') {
     const q2 = document.querySelector('.choices button[data-q="q2"]').closest('.q');
     q2.classList.toggle('hidden', e.q1 === 'no' || e.q1 === 'unclear');
   }
@@ -152,22 +163,24 @@ function render(scroll) {
   if (!check) return renderHome();
   header();
   const spec = D.checks[check], items = D.items[check], it = items[pos], e = A[check][it.id] || {};
-  const imgs = it.images.map((p, k) => `<figure><img src="${api('/img/' + p)}" alt="${esc(spec.labels[k] || '')}">
-      <figcaption>${esc(spec.labels[k] || '')}</figcaption></figure>`).join('');
+  const labels = it.labels || spec.labels;
+  const imgs = it.images.map((p, k) => `<figure><img src="${media('/img/', p)}" alt="${esc(labels[k] || '')}">
+      <figcaption>${esc(labels[k] || '')}</figcaption></figure>`).join('');
   const qs = check === 'law' ? it.conditions.map(([id, text], k) =>
     `<div class="q"><b>${k + 1}. ${esc(text)}</b><div class="choices">` +
       spec.answers.map(([v, t]) => `<button data-q="${id}" data-v="${v}" class="${e[id] === v ? 'on' : ''}">${esc(t)}</button>`).join('') +
       '</div></div>').join('') : Object.entries(spec.questions).map(([q, s]) => {
-    const skip = check === 'claims' && q === 'q2' && (e.q1 === 'no' || e.q1 === 'unclear');
+    const skip = (check === 'claims' || check === 'marking') && q === 'q2' && (e.q1 === 'no' || e.q1 === 'unclear');
     return `<div class="q${skip ? ' hidden' : ''}"><b>${q === 'q1' ? '1' : '2'}. ${esc(s.text)}</b><div class="choices">` +
       s.answers.map(([v, t]) => `<button data-q="${q}" data-v="${v}" class="${e[q] === v ? 'on' : ''}">${esc(t)}</button>`).join('') +
       '</div></div>';
   }).join('');
-  const vid = it.video ? `<div class="video"><video id="vid" src="${api('/video/' + it.video)}" autoplay loop muted
+  const vid = it.video ? `<div class="video"><video id="vid" src="${media('/video/', it.video)}" autoplay loop muted
       playsinline controls preload="auto"></video></div>
     <div class="vctl"><button id="replay">Replay</button><button id="slow">Half speed</button>
-      <span class="help">The video repeats. ${check === 'claims' ? 'The person is in the red box.' : ''}</span></div>
-    <p class="pics">The same scene as still pictures:</p>` : '';
+      <span class="help">The video repeats. ${check === 'claims' || check === 'marking' ? 'The person is in the red box.' : ''}</span></div>
+    <p class="pics">The same scene as still pictures:</p>` :
+    '<p class="novid">This item has no video. Please answer from the still pictures below.</p>';
   const guide = `<details class="guide"${doneCount(check) < 3 ? ' open' : ''}><summary>How to answer</summary>
     <p style="margin:8px 0 0">${esc(spec.intro)}</p><ul>${spec.guide.map(g => `<li>${esc(g)}</li>`).join('')}</ul></details>`;
   $('#main').innerHTML = `${guide}<p class="where">Item ${pos + 1} of ${items.length} &middot; ${esc(it.city)}, ${esc(it.country)}</p>
@@ -193,7 +206,7 @@ function render(scroll) {
   document.querySelectorAll('.frames img').forEach(i => i.onclick = () => {
     $('#big').firstElementChild.src = i.src; $('#big').style.display = 'flex'; });
   // load the next item's pictures in the background
-  (items[pos + 1] || {images: []}).images.forEach(p => { new Image().src = api('/img/' + p); });
+  (items[pos + 1] || {images: []}).images.forEach(p => { new Image().src = media('/img/', p); });
   if (scroll) window.scrollTo(0, 0);
 }
 function go(k) {

@@ -35,6 +35,7 @@ import matplotlib.pyplot as plt  # noqa: E402
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from scripts.crowd.plot_crossing_scatter import place_labels  # noqa: E402
+from scripts.crowd.figure_files import save_matplotlib  # noqa: E402
 
 RED, BLUE = "#C8553D", "#4C78A8"
 X_COUNT = "Crossings without a zebra crossing or traffic light (total)"
@@ -84,7 +85,7 @@ def with_without(data: pd.DataFrame, exclude: list[str], output: Path, label_min
               "version names all", transform=axis.transAxes, va="top", fontsize=8, color="0.35")
     axis.grid(alpha=0.3, zorder=0)
     axis.spines[["top", "right"]].set_visible(False)
-    figure.savefig(output.with_suffix(".png"), dpi=170)
+    save_matplotlib(figure, output.with_suffix(".png"), dpi=170)
     plt.close(figure)
 
     page = go.Figure()
@@ -148,7 +149,7 @@ def trust_figure(data: pd.DataFrame, exclude: list[str], output: Path, no_trust:
     axis.text(0.01, 0.89, note, transform=axis.transAxes, va="top", fontsize=8, color="0.3")
     axis.grid(alpha=0.3, zorder=0)
     axis.spines[["top", "right"]].set_visible(False)
-    figure.savefig(output.with_suffix(".png"), dpi=170)
+    save_matplotlib(figure, output.with_suffix(".png"), dpi=170)
     plt.close(figure)
 
     page = go.Figure()

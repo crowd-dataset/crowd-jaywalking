@@ -32,6 +32,7 @@ import matplotlib.pyplot as plt  # noqa: E402
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from scripts.crowd.plot_crossing_scatter import COLOUR, place_labels  # noqa: E402
+from scripts.crowd.figure_files import save_matplotlib  # noqa: E402
 
 TITLE = "Scenes without crossing infrastructure against unmarked crossings, by country"
 X_TITLE = "Crossings without a zebra crossing or traffic light (total)"
@@ -81,7 +82,7 @@ def main() -> None:
     axis.grid(alpha=0.3, zorder=0)
     axis.spines[["top", "right"]].set_visible(False)
     arguments.output.parent.mkdir(parents=True, exist_ok=True)
-    figure.savefig(arguments.output, dpi=160)
+    save_matplotlib(figure, arguments.output, dpi=160)
     print(f"wrote {arguments.output}")
 
     if arguments.html:

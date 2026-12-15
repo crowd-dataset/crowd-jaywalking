@@ -207,6 +207,10 @@ METHOD_SETTINGS: dict[str, Any] = {
     # CROWD: the segment cut must match CROWD's own tracking (one second off the end), the
     # file server crawl limits, and the manual audit sample.
     "crowd_trim_end_margin_seconds": 1.0,
+    # Which frame a CROWD box row belongs to (scripts/core/box_timing.py): "time" places frame-count k at
+    # segment start + (k - 1) / r with the CROWD repo's timing helper; "index" counts frames from
+    # round(start x average rate), the pairing of the runs reported so far.
+    "crowd_box_timing": "time",
     "crowd_download_timeout_seconds": 20,
     "crowd_download_max_pages": 500,
     "crowd_audit_random_seed": 42,

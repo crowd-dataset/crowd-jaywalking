@@ -4,8 +4,9 @@ Writes into <output>:
   crossings.csv        one row per person stage 1 proposed as crossing in a counted segment: segment, CROWD person ID,
                        track and step-onto-road frames, stage 2 label (COMPLIANT = at a marking, JAYWALKING =
                        unmarked, NOT_EVALUATED = rejected as not crossing, UNCERTAIN) and the marking-check answers.
-                       For each segment the run whose counts the run summaries used (segments run twice, e.g. by a
-                       refresh, appear once); a segment no run matches exactly takes the last run (flag column).
+                       For each segment the run whose counts the run summaries used (scripts/crowd/counted_runs.py;
+                       segments run twice, e.g. by a refresh, appear once); a segment no run matches exactly takes the
+                       last run (flag column).
   law.csv              stage 3 per unmarked crossing: country rule set, label, reason, per-condition answers.
   audit_windows.csv    the random street-audit windows; audit_qwen.csv and audit_gemma.csv the models' crossing,
                        road and footway answers per window.
@@ -24,7 +25,14 @@ import json
 import shutil
 from pathlib import Path
 
+import sys
+
 import pandas as pd
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+from counted_runs import counted_runs, load_summaries, with_supplement  # noqa: E402
+from exclusions import assert_clean, drop_excluded, load_results  # noqa: E402
 
 CROSSING = ["video_key", "video_id", "start_second", "end_second", "continent", "country", "iso3", "city", "state",
             "person_id", "track_start_frame", "track_end_frame", "transition_start_frame", "transition_end_frame",
@@ -61,25 +69,20 @@ def main() -> None:
     parser.add_argument("--qwen", type=Path, required=True)
     parser.add_argument("--gemma", type=Path, required=True)
     parser.add_argument("--docs", type=Path, default=Path("docs"))
+    parser.add_argument("--no-supplement", action="store_true",
+                        help="leave out the rebuilt rows of runs whose per-person table was written before they ended")
     arguments = parser.parse_args()
     arguments.output.mkdir(parents=True, exist_ok=True)
 
-    data = pd.read_pickle(arguments.pickle)
-    segments = {}
-    for path in sorted(arguments.summaries):
-        for s in json.loads(path.read_text(encoding="utf-8"))["segments"]:
-            segments.setdefault(s["video_key"], s)
-    people = data["per_person"]
+    data = load_results(arguments.pickle)
+    segments, runs_of = load_summaries(arguments.summaries)
+    people = data["per_person"] if arguments.no_supplement else with_supplement(data["per_person"])
     people = people[people.video_key.isin(segments) & (people.predicted_crossing == True)].copy()  # noqa: E712
-    counts = people.groupby(["video_key", "machine", "run"]).jaywalking_label.agg(
-        unmarked=lambda x: int((x == "JAYWALKING").sum()), marked=lambda x: int((x == "COMPLIANT").sum()),
-        detected="size").reset_index()
-    counts["exact"] = [r.unmarked == segments[r.video_key]["jaywalking"] and r.marked == segments[r.video_key][
-        "compliant"] and r.detected == segments[r.video_key]["detected"] for r in counts.itertuples()]
-    exact = counts[counts.exact].drop_duplicates("video_key", keep="last")
-    rest = counts[~counts.video_key.isin(exact.video_key)].drop_duplicates("video_key", keep="last")
-    pick = pd.concat([exact, rest])
-    crossings = people.merge(pick[["video_key", "machine", "run", "exact"]], on=["video_key", "machine", "run"])
+    status = counted_runs(people, segments, runs_of)
+    exact = ("summary's run", "all counts")
+    pick = pd.DataFrame([{"video_key": key, "machine": run[0], "run": run[1], "exact": c.by in exact}
+                         for key, c in status.items() for run in [c.run or c.fallback] if run is not None])
+    crossings = people.merge(pick, on=["video_key", "machine", "run"])
     crossings = crossings.drop_duplicates(["video_key", "person_id"], keep="last")
     crossings = crossings[CROSSING + ["exact"]].rename(columns={"exact": "segment_counts_match_summary"})
     crossings.to_csv(arguments.output / "crossings.csv", index=False)
@@ -89,7 +92,9 @@ def main() -> None:
     law = law.merge(keys, on=["video_id", "person_id", "machine", "run"])
     law[LAW].to_csv(arguments.output / "law.csv", index=False)
 
-    windows = pd.read_csv(arguments.windows)
+    windows = drop_excluded(pd.read_csv(arguments.windows))
+    for table, column in ((crossings, "video_key"), (law, "video_id"), (windows, "video_key")):
+        assert_clean(table, column, "the release")
     windows.to_csv(arguments.output / "audit_windows.csv", index=False)
     for name, folder in (("qwen", arguments.qwen), ("gemma", arguments.gemma)):
         audit_answers(windows, folder).to_csv(arguments.output / f"audit_{name}.csv", index=False)
@@ -118,8 +123,13 @@ def main() -> None:
         "# Missing crossings and unmarked pedestrian crossings in 67 countries: data\n\n"
         "Data of the paper (code: https://github.com/crowd-dataset/crowd-jaywalking). The footage is the CROWD "
         "dataset (https://github.com/crowd-dataset/crowd); no video, image or box is included, only the identifiers "
-        "needed to find each crossing in CROWD (video_key = crowd_<YouTube id>_s<start>_e<end>, person_id = CROWD "
-        "track ID).\n\n| File | Rows | Content |\n|---|---|---|\n" + table + "\n\n"
+        "needed to find each crossing in CROWD (video_key = crowd_<YouTube id>_s<start>_e<end>). person_id is the "
+        "analysis's track ID: it equals CROWD's track ID when the track is one tracker ID; for a track the analysis "
+        "joined from pieces it is the ID of the head piece, or a new ID above the IDs read. It is reproducible only "
+        "when the segment's box file is read as the analysis read it. CROWD later split some segments into parts; "
+        "for those, an ID refers to the box file of the part that holds the frames (frame numbers counted from the "
+        "start of the analysed segment).\n\n"
+        "| File | Rows | Content |\n|---|---|---|\n" + table + "\n\n"
         "segment_counts_match_summary is false for the few segments whose rows could not be matched exactly to the "
         "run the paper's counts come from (the last run is used for them). Licence: CC BY 4.0.\n")
     (arguments.output / "README.md").write_text(text, encoding="utf-8")

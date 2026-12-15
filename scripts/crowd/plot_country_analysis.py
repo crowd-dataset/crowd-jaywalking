@@ -26,6 +26,7 @@ import matplotlib
 
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
+from figure_files import save_matplotlib  # noqa: E402
 
 MARKED = "#72B7B2"
 UNMARKED = "#E45756"
@@ -91,7 +92,7 @@ def plot_rates(rows: list[dict[str, str]], output: Path, html: bool) -> None:
     for axis in (left, right):
         axis.spines[["top", "right"]].set_visible(False)
     output.parent.mkdir(parents=True, exist_ok=True)
-    figure.savefig(output, dpi=160)
+    save_matplotlib(figure, output, dpi=160)
     plt.close(figure)
     print(f"wrote {output}")
 
@@ -152,7 +153,7 @@ def plot_movement(rows: list[dict[str, str]], output: Path, html: bool) -> None:
     figure.legend(handles, labels, frameon=False, loc="outside lower center", ncol=2)
     figure.suptitle("How people cross without a marking and at one, per country (95% intervals)")
     output.parent.mkdir(parents=True, exist_ok=True)
-    figure.savefig(output, dpi=160)
+    save_matplotlib(figure, output, dpi=160)
     plt.close(figure)
     print(f"wrote {output}")
 

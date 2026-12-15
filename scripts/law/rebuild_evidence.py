@@ -89,7 +89,8 @@ class ClipFetcher:
         self.video_id: str | None = None
         self.prepared = None
 
-    def clip(self, segment: dict, destination: Path) -> Path:
+    def clip(self, segment: dict, destination: Path, timing: str = "index") -> Path:
+        """The claim clip, cut in the box timing mode of the run it belongs to."""
         from scripts.crowd.crowd_source import extract_video_segment
 
         if segment["video_id"] != self.video_id:
@@ -102,6 +103,7 @@ class ClipFetcher:
             start_second=int(segment["start_second"]),
             end_second=int(segment["end_second"]),
             end_margin_seconds=float(self.runner.settings["trim_end_margin_seconds"]),
+            timing=timing,
         ).path
 
     def release(self) -> None:
@@ -171,7 +173,9 @@ def rebuild(
             if not clip.is_file() and fetcher is not None and not fetched:
                 fetched = True
                 try:
-                    clip = fetcher.clip(payload["segment"], clip)
+                    # the mode the run was made in (no record: by frame index), so the clip matches its tracks
+                    mode = (payload.get("box_timing") or {}).get("mode", "index")
+                    clip = fetcher.clip(payload["segment"], clip, mode)
                     counts["fetched"] += 1
                 except Exception as error:
                     print(f"  fetch failed: {run.name}/{stem}: {type(error).__name__}: {error}", flush=True)

@@ -41,6 +41,7 @@ import argparse
 import csv
 import json
 import sys
+import time
 from collections import defaultdict
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -322,11 +323,19 @@ def measure_person(
     model: PoseModel,
     min_conf: float,
     stride: int,
+    timing: str = "time",
 ) -> list[dict[str, Any]]:
-    """Per-frame rows of one person: tracked box, matched pose keypoints and measures."""
+    """Per-frame rows of one person: tracked box, matched pose keypoints and measures.
+
+    timing "time": the box of frame index f (frame-count f + 1) is drawn on the source frame on screen at its time
+    (scripts/core/box_timing.py); "index": on source frame round(start x average rate) + f, as before.
+    """
 
     import cv2
 
+    from scripts.core import box_timing
+
+    box_timing.check_mode(timing)
     capture = cv2.VideoCapture(str(video))
     if not capture.isOpened():
         raise RuntimeError(f"cannot open {video.name}")
@@ -335,13 +344,26 @@ def measure_person(
     if not frames:
         capture.release()
         return []
-    first_source_frame = round(person.start_second * person.fps)
-    capture.set(cv2.CAP_PROP_POS_FRAMES, first_source_frame + frames[0])
+    timed = None
+    if timing == "time":
+        capture.release()
+        rate = box_timing.file_rate(video)
+        timed = box_timing.BoxFrames(video, person.start_second, rate)
+    else:
+        first_source_frame = round(person.start_second * person.fps)
+        capture.set(cv2.CAP_PROP_POS_FRAMES, first_source_frame + frames[0])
     crops, windows, kept = [], [], []
     position = frames[0]
     wanted = set(frames)
     while position <= frames[-1]:
-        ok, image = capture.read()
+        if timed is not None:
+            if position not in wanted:
+                position += 1
+                continue
+            image = timed.frame(position + 1)
+            ok = image is not None
+        else:
+            ok, image = capture.read()
         if not ok:
             break
         if position in wanted:
@@ -354,7 +376,10 @@ def measure_person(
             windows.append((x1, y1, scale))
             kept.append(position)
         position += 1
-    capture.release()
+    if timed is not None:
+        timed.close()
+    else:
+        capture.release()
 
     rows = []
     for frame, (x1, y1, scale), result in zip(kept, windows, model.poses(crops)):
@@ -362,7 +387,8 @@ def measure_person(
         target = (box[0] * width, box[1] * height, box[2] * width, box[3] * height)
         row: dict[str, Any] = {
             "frame": frame,
-            "seconds": f"{person.start_second + frame / person.fps:.3f}",
+            "seconds": f"{person.start_second + frame / person.fps:.3f}" if timed is None
+            else f"{box_timing.box_time(person.start_second, frame + 1, timed.rate):.3f}",
             "box_x1": f"{target[0]:.1f}", "box_y1": f"{target[1]:.1f}",
             "box_x2": f"{target[2]:.1f}", "box_y2": f"{target[3]:.1f}",
             "pose_found": False, "pose_iou": "", "pose_conf": "",
@@ -446,6 +472,8 @@ def main() -> None:
     parser.add_argument("--min-iou", type=float, default=0.3, help="pose box against tracked box")
     parser.add_argument("--min-keypoint-conf", type=float, default=0.5)
     parser.add_argument("--min-glance-seconds", type=float, default=0.2)
+    parser.add_argument("--box-timing", choices=("time", "index"), default="time",
+                        help="time: boxes on the frame at their time (CROWD timing helper); index: as before")
     arguments = parser.parse_args()
 
     labels = set(arguments.labels)
@@ -457,6 +485,12 @@ def main() -> None:
         people = people[: arguments.max_people]
     output = arguments.output
     keypoint_dir = output / "keypoints"
+    from scripts.core import box_timing
+
+    output.mkdir(parents=True, exist_ok=True)
+    # mode and the timing helper's commit (r per video is in the rows' times); one record per run of this script
+    (output / f"box_timing_{time.strftime('%Y%m%d_%H%M%S')}.json").write_text(
+        json.dumps(box_timing.provenance(arguments.box_timing)), encoding="utf-8")
     todo = [person for person in people if not (keypoint_dir / f"{person.name}.csv").exists()]
     print(f"{len(people)} people with labels {sorted(labels)}; "
           f"{len(people) - len(todo)} done before, {len(todo)} to do")
@@ -504,7 +538,8 @@ def main() -> None:
                     if track_file is None:
                         raise FileNotFoundError("no CROWD track file for this segment")
                 boxes = person_boxes(track_file, person)
-                rows = measure_person(local, person, boxes, model, arguments.min_keypoint_conf, arguments.stride)
+                rows = measure_person(local, person, boxes, model, arguments.min_keypoint_conf, arguments.stride,
+                                      arguments.box_timing)
                 if not rows:
                     raise RuntimeError("no frames of the person could be read")
                 _write_csv(keypoint_dir / f"{person.name}.csv", FRAME_FIELDS, rows)

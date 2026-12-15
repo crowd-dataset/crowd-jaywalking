@@ -24,12 +24,18 @@ from __future__ import annotations
 
 import argparse
 import csv
-import json
 import math
 from collections import defaultdict
 from pathlib import Path
 
+import sys
+
 import numpy as np
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+from exclusions import load_summary  # noqa: E402
+from full_precision import full_path  # noqa: E402
 
 ORDER = ["Bangladesh", "Vietnam", "France", "Denmark", "Sweden", "South Korea", "China", "Japan", "India",
          "Brazil", "Indonesia", "Poland", "South Africa", "Thailand", "Türkiye", "United States"]
@@ -52,10 +58,12 @@ GROUPS = (("JAYWALKING", "without_marking"), ("COMPLIANT", "at_marking"))
 def merge(paths: list[Path]) -> dict:
     """Segments counted once, planned segments as a union, and the movement aggregates summed."""
 
-    data = {"segments": [], "planned": defaultdict(set), "movement": {}, "flags": {}, "bins": None}
+    data = {"segments": [], "planned": defaultdict(set), "withdrawn": set(), "movement": {}, "flags": {},
+            "bins": None}
     seen = set()
     for path in paths:
-        part = json.loads(path.read_text(encoding="utf-8"))
+        part = load_summary(path)  # without the excluded segments (configs/excluded_segments.csv)
+        data["withdrawn"].update(part["withdrawn"])
         if "planned_keys" not in part:
             raise SystemExit(f"{path} has no planned_keys: write it again with summarise_runs.py")
         for segment in part["segments"]:
@@ -141,7 +149,8 @@ def summarise(data: dict) -> dict[str, dict]:
     return summary
 
 
-def write_tables(data: dict, summary: dict[str, dict], output_dir: Path) -> None:
+def write_tables(data: dict, summary: dict[str, dict], output_dir: Path, full_dir: Path | None = None) -> None:
+    """The four tables into output_dir; with full_dir also the rates and movement tables unrounded there."""
     output_dir.mkdir(parents=True, exist_ok=True)
     with (output_dir / "crossings_by_country.csv").open("w", encoding="utf-8", newline="") as handle:
         writer = csv.writer(handle)
@@ -152,16 +161,22 @@ def write_tables(data: dict, summary: dict[str, dict], output_dir: Path) -> None
             writer.writerow([c, s["segments"], f"{s['hours']:.3f}", s["detected"], s["compliant"], s["rejected"],
                              s["jaywalking"], f"{s['jaywalking'] / s['hours']:.2f}"])
 
-    with (output_dir / "jaywalking_rates.csv").open("w", encoding="utf-8", newline="") as handle:
-        writer = csv.writer(handle)
-        writer.writerow(["country", "segments", "hours", "crossings_detected", "at_zebra_or_light", "rejected_by_vlm",
-                         "crossings_without_zebra_or_light", "uncertain", "jaywalking_per_hour", "per_hour_low",
-                         "per_hour_high", "share_without_pct", "share_low_pct", "share_high_pct", "rejected_pct"])
-        for c, s in summary.items():
-            writer.writerow([c, s["segments"], f"{s['hours']:.3f}", s["detected"], s["compliant"], s["rejected"],
-                             s["jaywalking"], s["uncertain"], f"{s['rate']:.3f}", f"{s['low']:.3f}",
-                             f"{s['high']:.3f}", f"{100 * s['share']:.2f}", f"{100 * s['share_low']:.2f}",
-                             f"{100 * s['share_high']:.2f}", f"{100 * s['rejected'] / max(1, s['detected']):.2f}"])
+    rates_full = full_path(full_dir, "jaywalking_rates.csv")
+    for path, f in ((output_dir / "jaywalking_rates.csv", format), (rates_full, _full)):
+        if path is None:
+            continue
+        with path.open("w", encoding="utf-8", newline="") as handle:
+            writer = csv.writer(handle)
+            writer.writerow(["country", "segments", "hours", "crossings_detected", "at_zebra_or_light",
+                             "rejected_by_vlm", "crossings_without_zebra_or_light", "uncertain", "jaywalking_per_hour",
+                             "per_hour_low", "per_hour_high", "share_without_pct", "share_low_pct", "share_high_pct",
+                             "rejected_pct"])
+            for c, s in summary.items():
+                writer.writerow([c, s["segments"], f(s['hours'], ".3f"), s["detected"], s["compliant"], s["rejected"],
+                                 s["jaywalking"], s["uncertain"], f(s['rate'], ".3f"), f(s['low'], ".3f"),
+                                 f(s['high'], ".3f"), f(100 * s['share'], ".2f"), f(100 * s['share_low'], ".2f"),
+                                 f(100 * s['share_high'], ".2f"),
+                                 f(100 * s['rejected'] / max(1, s['detected']), ".2f")])
 
     with (output_dir / "infrastructure_by_country.csv").open("w", encoding="utf-8", newline="") as handle:
         writer = csv.writer(handle)
@@ -172,38 +187,52 @@ def write_tables(data: dict, summary: dict[str, dict], output_dir: Path) -> None
                              s["scenes_without_infrastructure"], s["jaywalking"]])
 
     lo, _, step = data["bins"]["lateral_speed"]
-    with (output_dir / "crossing_movement.csv").open("w", encoding="utf-8", newline="") as handle:
-        writer = csv.writer(handle)
-        writer.writerow(["country", "group", "people", "compared", "lateral_speed_median", "lateral_speed_mean",
-                         "lateral_speed_low", "lateral_speed_high", "stopped_pct", "stopped_low_pct",
-                         "stopped_high_pct", "with_others_pct", "with_others_low_pct", "with_others_high_pct",
-                         "vehicles_mean", "vehicles_low", "vehicles_high"])
-        for c in summary:
-            compared = data["flags"].get(f"{c}|JAYWALKING", {}).get("n", 0) >= MIN_COMPARED
-            for label, group in GROUPS:
-                flags, movement = data["flags"].get(f"{c}|{label}"), data["movement"].get(f"{c}|{label}")
-                if not flags or flags["n"] == 0:
-                    continue
-                row = [c, group, flags["n"], compared,
-                       f"{hist_quantile(movement['lateral_speed'], lo, step, 0.5):.3f}"]
-                row += [f"{x:.3f}" for x in mean_ci(movement["lateral_speed"])]
-                for key in ("stopped", "in_group"):
-                    row += [f"{100 * x:.2f}" for x in wilson(flags[key], flags["n"])]
-                row += [f"{x:.3f}" for x in mean_ci(movement["vehicles"])]
-                writer.writerow(row)
+    movement_full = full_path(full_dir, "crossing_movement.csv")
+    for path, f in ((output_dir / "crossing_movement.csv", format), (movement_full, _full)):
+        if path is None:
+            continue
+        with path.open("w", encoding="utf-8", newline="") as handle:
+            writer = csv.writer(handle)
+            writer.writerow(["country", "group", "people", "compared", "lateral_speed_median", "lateral_speed_mean",
+                             "lateral_speed_low", "lateral_speed_high", "stopped_pct", "stopped_low_pct",
+                             "stopped_high_pct", "with_others_pct", "with_others_low_pct", "with_others_high_pct",
+                             "vehicles_mean", "vehicles_low", "vehicles_high"])
+            for c in summary:
+                compared = data["flags"].get(f"{c}|JAYWALKING", {}).get("n", 0) >= MIN_COMPARED
+                for label, group in GROUPS:
+                    flags, movement = data["flags"].get(f"{c}|{label}"), data["movement"].get(f"{c}|{label}")
+                    if not flags or flags["n"] == 0:
+                        continue
+                    row = [c, group, flags["n"], compared,
+                           f(hist_quantile(movement['lateral_speed'], lo, step, 0.5), ".3f")]
+                    row += [f(x, ".3f") for x in mean_ci(movement["lateral_speed"])]
+                    for key in ("stopped", "in_group"):
+                        row += [f(100 * x, ".2f") for x in wilson(flags[key], flags["n"])]
+                    row += [f(x, ".3f") for x in mean_ci(movement["vehicles"])]
+                    writer.writerow(row)
+
+
+def _full(x: float, spec: str) -> str:
+    """The value unrounded (the format spec of the public table is ignored)."""
+    return repr(float(x))
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("summaries", nargs="+", type=Path, help="JSONs written by summarise_runs.py")
     parser.add_argument("--output-dir", type=Path, default=Path("docs"))
+    parser.add_argument("--full-precision-dir", type=Path,
+                        help="also write the tables the manuscript reads, unrounded, into this "
+                             "folder (the results root's full_precision/, not copied into docs/)")
     arguments = parser.parse_args()
     data = merge(sorted(arguments.summaries))
     summary = summarise(data)
-    write_tables(data, summary, arguments.output_dir)
+    write_tables(data, summary, arguments.output_dir, arguments.full_precision_dir)
     done = sum(s["segments"] for s in summary.values())
     planned = sum(s["planned"] for s in summary.values())
-    print(f"wrote 4 tables to {arguments.output_dir}: {done} of {planned} planned segments, {planned - done} failed")
+    withdrawn = len(data["withdrawn"])
+    print(f"wrote 4 tables to {arguments.output_dir}: {done} of {planned} planned segments, {withdrawn} analysed and "
+          f"then withdrawn, {planned - done - withdrawn} failed")
     for c, s in summary.items():
         print(f"  {c}: {s['segments']}/{s['planned']} segments, {s['hours']:.1f} h, {s['jaywalking']} jaywalking")
 

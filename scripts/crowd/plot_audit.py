@@ -16,6 +16,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 import plotly.graph_objects as go
+from figure_files import save_matplotlib  # noqa: E402
 
 X = "Audited windows without a crossing facility (%)"
 Y = "Unmarked crossings per hour (log scale)"
@@ -58,7 +59,7 @@ def figure(data: pd.DataFrame, label: pd.Series, title: str, note: str, output: 
     axis.spines[["top", "right"]].set_visible(False)
     axis.grid(axis="y", color="0.92", lw=0.6)
     fig.tight_layout()
-    fig.savefig(output.with_suffix(".png"))
+    save_matplotlib(fig, output.with_suffix(".png"))
     plt.close(fig)
 
     page = go.Figure()

@@ -462,6 +462,7 @@ class ProjectConfig:
             "download_timeout_seconds": int(value("crowd_download_timeout_seconds")),
             "download_max_pages": int(value("crowd_download_max_pages")),
             "trim_end_margin_seconds": float(value("crowd_trim_end_margin_seconds")),
+            "box_timing": str(value("crowd_box_timing")),
             "delete_downloaded_base_videos": bool(
                 value("crowd_delete_downloaded_base_videos")
             ),
@@ -523,6 +524,9 @@ class ProjectConfig:
             effective_config.pop(key, None)
         if ftp_aliases is not None:
             effective_config["crowd_ftp_aliases"] = list(ftp_aliases)
+        if effective_config.get("crowd_box_timing") == "index":
+            # the pairing of the runs made before the setting existed: their results folders stay resumable
+            effective_config.pop("crowd_box_timing")
         payload = {
             "config": effective_config,
             "prompt_version": prompt_version,
@@ -763,6 +767,8 @@ class ProjectConfig:
             raise ValueError("crowd_download_max_pages must be positive")
         if crowd["trim_end_margin_seconds"] < 0.0:
             raise ValueError("crowd_trim_end_margin_seconds must be non-negative")
+        if crowd["box_timing"] not in ("time", "index"):
+            raise ValueError('crowd_box_timing must be "time" or "index"')
         self._vehicle_types()
         self.approach_review_settings()
         if crowd["max_segments"] < 0:

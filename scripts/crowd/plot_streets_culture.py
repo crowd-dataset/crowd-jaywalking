@@ -20,6 +20,7 @@ import numpy as np
 import pandas as pd
 import plotly.graph_objects as go
 from plotly.subplots import make_subplots
+from figure_files import save_matplotlib  # noqa: E402
 
 NAMES = {"streets": "Missing crossings (audit)", "income": "GDP per capita", "road_deaths": "Road deaths",
          "trust": "Societal trust", "urbanisation": "Urban share"}
@@ -79,7 +80,7 @@ def main() -> None:
     right.legend(frameon=False, fontsize=8.5, loc="lower right")
     right.grid(axis="y", color="0.92", lw=0.6)
     fig.tight_layout()
-    fig.savefig(out.with_suffix(".png"))
+    save_matplotlib(fig, out.with_suffix(".png"))
     plt.close(fig)
 
     page = make_subplots(rows=1, cols=2, column_widths=[0.4, 0.6], horizontal_spacing=0.12,

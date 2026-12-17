@@ -4,7 +4,7 @@
  "icc": 0.24117078065449796,
  "icc_within_country": 0.12881733845508736,
  "reliability_of_3_windows_within_country": 0.3072847961816053,
- "crossings_from": "the run each summary counted (scripts/crowd/counted_runs.py, with per_person_supplement.csv)",
+ "crossings_from": "the run each summary counted (scripts/crowd/counted_runs.py, with per_person_missing_rows.csv)",
  "segments_by_status": {
   "in_table": 2264,
   "zero": 1075,

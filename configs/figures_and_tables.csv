@@ -1,0 +1,61 @@
+name,command,file,stored
+"Figure: crossing choice by country (odds ratio psi, both audit models)",primary/primary_figures,primary/crossing_choice_by_country.pdf,
+"Figure: unmarked share against streets without a crossing facility, countries, labelled",primary/primary_followup_figures,primary/unmarked_share_against_streets_labelled.pdf,
+"Figure: unmarked share and audited facilities against mapped crossing density, countries",map/osm_provision_models,map/D_osm_figure.pdf,
+"Figure: slope on mapped crossing density between localities, by country",spacing/city_map_slopes,city_map/city_map_slopes.pdf,
+"Figure: odds ratios of norms, institutions and law",primary/primary_figures,primary/norms_institutions_law.pdf,
+Figure: slope of the unmarked share under four forms of label error,primary/primary_followup_figures,primary/label_error_forms_a_to_d.pdf,
+Figure: evidence views of one crossing,,,docs/images/evidence_views.jpg
+Figure: unmarked crossings per hour by country,docs/plot_country_analysis,docs/images/jaywalking_rate.pdf,
+Figure: example of the crossing detection of stage 1,,,docs/images/stage1_example.jpg
+"Figure: unmarked share against streets without a crossing facility, localities within countries",primary/primary_figures,primary/localities_share_against_streets.pdf,
+Figure: slope on mapped crossing density under label error,spacing/map_label_error,city_map/map_label_error.pdf,
+"Figure: unmarked crossings that are not on a road, by country",where/plot_where_and_spacing,where/figures/where_not_on_road.pdf,
+"Figure: unmarked share against the spacing of mapped crossings, linear axis",where/plot_where_and_spacing,where/figures/spacing_linear.pdf,
+"Figure: movement while crossing, by country",docs/plot_country_analysis,docs/images/crossing_movement.pdf,
+Figure: example of a crossing without a marking,,,docs/images/claim_example.jpg
+Figure: example of a rejected proposal,,,docs/images/rejected_example.jpg
+Figure: example of crossing infrastructure,,,docs/images/infrastructure_example.jpg
+Figure: JAAD people through the stages of the evaluation,docs/plot_jaad_evaluation,docs/images/evaluation_funnel.png,
+Figure: stage 1 crossing rule on JAAD,docs/plot_jaad_evaluation,docs/images/stage1_crowd_city.png,
+"Figure: marked against unmarked crossings, countries",docs/plot_crossing_scatter,docs/images/crossings_scatter.png,
+"Figure: marked against unmarked crossings per hour, countries",docs/plot_crossing_scatter_per_hour,docs/images/crossings_scatter_per_hour.png,
+"Figure: crossings with and without a marking, six countries",docs/plot_country_crossings_six_countries,docs/images/six_countries_crossings.png,
+"Figure: crossings with and without a marking, South Korea and Vietnam",docs/plot_country_crossings_korea_vietnam,docs/images/korea_vietnam_crossings.png,
+"Figure: crossings with and without a marking, India",docs/plot_country_crossings_india,docs/images/india_crossings.png,
+"Figure: crossings with and without a marking, seven countries",docs/plot_country_crossings_seven_countries,docs/images/seven_countries_crossings.png,
+"Figure: crossings with and without a marking, countries added later, part 1",docs/plot_country_crossings_new_countries_1,docs/images/new_countries_1_crossings.png,
+"Figure: crossings with and without a marking, countries added later, part 2",docs/plot_country_crossings_new_countries_2,docs/images/new_countries_2_crossings.png,
+"Figure: crossings with and without a marking, countries added later, part 3",docs/plot_country_crossings_new_countries_3,docs/images/new_countries_3_crossings.png,
+"Figure: crossings with and without a marking, countries added later, part 4",docs/plot_country_crossings_new_countries_4,docs/images/new_countries_4_crossings.png,
+"Figure: crossings with and without a marking, countries added later, part 5",docs/plot_country_crossings_new_countries_5,docs/images/new_countries_5_crossings.png,
+"Figure: crossings with and without a marking, countries added later, part 6",docs/plot_country_crossings_new_countries_6,docs/images/new_countries_6_crossings.png,
+Figure: scenes without crossing infrastructure against unmarked crossings,docs/plot_infrastructure_scatter,docs/images/infrastructure_scatter.png,
+"Figure: scenes without crossing infrastructure against unmarked crossings, without Bangladesh",docs/plot_infrastructure_scatter_zoom,docs/images/infrastructure_scatter_zoom.png,
+Figure: unmarked crossings against scenes with and without crossing infrastructure,docs/plot_infrastructure_trust,docs/images/infrastructure_with_without.png,
+"Figure: unmarked crossings against scenes with and without crossing infrastructure, without Gambia, Syria and Bangladesh",docs/plot_infrastructure_trust,docs/images/infrastructure_with_without_zoom.png,
+"Figure: unmarked crossings, crossing infrastructure and trust",docs/plot_infrastructure_trust,docs/images/infrastructure_trust.png,
+"Figure: unmarked crossings, crossing infrastructure and trust, without Gambia, Syria and Bangladesh",docs/plot_infrastructure_trust,docs/images/infrastructure_trust_zoom.png,
+"Figure: unmarked crossings against the street audit, countries",docs/plot_audit,docs/images/audit_country.png,
+"Figure: unmarked crossings against the street audit, cities",docs/plot_audit,docs/images/audit_city.png,
+"Figure: streets or culture, shares of the explained variance",docs/plot_streets_culture,docs/images/streets_or_culture.png,
+"Table: estimates of the primary models, countries",primary/primary_analysis and primary/primary_followup,primary/primary_models.csv,
+Table: models on mapped crossing density,map/osm_provision_models,map/D_models.csv,
+Table: slopes on mapped crossing density by country,spacing/city_map_slopes,city_map/city_map_slopes.json,
+Table: estimates under other treatments of the timing faults,robustness/timing_robustness,timing_robustness,
+Table: estimates without crossings that are not on a road,where/where_correction,where/correction/correction.csv,
+"Table: segments with a timing fault, by outcome",docs/box_timing_outcomes,box_timing/box_timing_outcomes.csv,
+"Table: streets, crossings and odds ratio psi by country",countries/channelling,countries/A1_countries_qwen.csv,
+Table: localities with streets and crossings,localities/locality_multilevel,localities/J_localities_primary_qwen.csv,
+Table: check of the crossing question by hand,docs/run_counts,run_counts/crossing_check_review.csv,
+"Table: crossings by country, earlier run at 4-bit precision",,,docs/crossings_by_country_4bit.csv
+Table: crossings and rates by country with 95% intervals,docs/country_tables,docs/jaywalking_rates.csv,
+Table: crossings by country,docs/country_tables,docs/crossings_by_country.csv,
+Table: legal verdicts by crossing,release/make_release,release/law.csv,
+Table: rule sets by country (from the source document),,,configs/jaywalking_rules.json
+"Table: movement while crossing, by country and group",docs/country_tables,docs/crossing_movement.csv,
+Table: settings of the method (no result),,,default.config
+Table: results on JAAD,,,~/crowd-jaywalking-results/wsl5090/jaad_crowd_city_vlm_v3_noveto
+Table: scenes with and without crossing infrastructure,docs/infrastructure_statistics,docs/infrastructure_statistics.json,
+Table: models of unmarked crossings on the street audit,docs/audit_analysis,docs/audit_models.json,
+Table: earlier designs on JAAD,,,configs/recorded_results.json

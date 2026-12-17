@@ -12,7 +12,7 @@ its video with s0 < s lies within 1 s before s (the applied cut list of the data
 to the nearest standard rate (x 1000/1001) when within 0.01, as the timing helper corrects a printed rate.
 
 Parts (outputs in --output-dir):
-  table      one row per analysed segment that is such a part: lead (frames, seconds), status in the paper (counted,
+  table      one row per analysed segment that is such a part: lead (frames, seconds), status in the analysis (counted,
              excluded, analysed in a run not counted), counts, hours, country, locality, the box file the counted run
              read, overlaps with the irregular-rate segments, the non-seeked segments and the box files changed on
              2026-12-08; summaries by lead class and by country (segment_leads.csv, by_class.csv, by_country.csv,
@@ -24,10 +24,10 @@ Parts (outputs in --output-dir):
              within videos that have a segment with lead 0 and one with a lead (exploratory); Poisson and binomial
              models with video fixed effects and the lead in seconds, errors clustered by video (stage2.csv,
              stage2_models.csv)
-  whatif     the paper's estimators unchanged, on the counted segments without those with |lead| >= 3 and >= 15
+  whatif     the main estimators unchanged, on the counted segments without those with |lead| >= 3 and >= 15
              frames: their crossings, hours and the audit windows drawn on them are dropped, as for the segments
-             withdrawn earlier (the paper's code takes a country's audit windows from its counted segments) (whatif/)
-  compare    the table of the paper's main estimates in the three variants (sensitivity_table.csv)
+             withdrawn earlier (the analysis takes a country's audit windows from its counted segments) (whatif/)
+  compare    the table of the main estimates in the three variants (sensitivity_table.csv)
   repair     segments and hours to analyse again, by machine of the counted run (repair.csv)
 
     uv run --no-project -p 3.12 --with 'pandas>=3' --with statsmodels --with scipy --with plotly --with kaleido \\
@@ -116,7 +116,7 @@ def unseeked(start: int, r: float) -> bool:
 
 def build_table(args) -> "pd.DataFrame":  # noqa: F821
     import pandas as pd
-    from counted_runs import counted_runs, load_summaries, with_supplement
+    from counted_runs import counted_runs, load_summaries, with_missing_rows
     from exclusions import excluded_keys
 
     paths = sorted(args.stats.glob("summary_*.json"))
@@ -154,7 +154,7 @@ def build_table(args) -> "pd.DataFrame":  # noqa: F821
     kinds = changed.groupby("video_key").change.agg(lambda x: " ".join(sorted(set(x))))
     seg["changed_kind"] = seg.video_key.map(kinds)
     # the counted run and the box file it read (stage 1 details on the laptop)
-    people = with_supplement(pd.read_pickle(args.pickle)["per_person"])
+    people = with_missing_rows(pd.read_pickle(args.pickle)["per_person"])
     status = counted_runs(people, counted, runs_of)
     files = []
     for key, summary in zip(seg.video_key, seg.summary):
@@ -249,11 +249,11 @@ def part_sample(args) -> None:
     person (the counted run first); and as many from segments that are not parts of such a cut (lead 0), same
     countries where possible, drawn with the seed."""
     import pandas as pd
-    from counted_runs import with_supplement
+    from counted_runs import with_missing_rows
     out = args.output_dir
     seg = pd.read_csv(out / "all_segments.csv")
     seg = seg[seg.status != "analysed, not in a summary"]
-    people = with_supplement(pd.read_pickle(args.pickle)["per_person"])
+    people = with_missing_rows(pd.read_pickle(args.pickle)["per_person"])
     label = {(m, r, k, int(i)): lab for m, r, k, i, lab in zip(
         people.machine, people.run, people.video_key, people.person_id, people.jaywalking_label)}
     wanted = {r.video_key: r for r in seg.itertuples() if not r.is_part or abs(r.lead_frames) >= 3}
@@ -442,7 +442,7 @@ VARIANTS = ("full", "without_ge3", "without_ge15")
 
 
 def part_compare(args) -> None:
-    """One table: the paper's estimates (as published, recomputed), without |lead| >= 3, without |lead| >= 15."""
+    """One table: the main estimates (as stored, recomputed), without |lead| >= 3, without |lead| >= 15."""
     import pandas as pd
     from box_file_whatif import load_segments
     base = args.output_dir / "whatif"
@@ -508,7 +508,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--output-dir", type=Path, required=True)
     parser.add_argument("--parts", nargs="+", default=["table", "sample", "stage2", "repair"])
-    parser.add_argument("--stats", type=Path, default=ROOT / "paper_data/stats")
+    parser.add_argument("--stats", type=Path, default=ROOT / "run_summaries")
     parser.add_argument("--fps", type=Path, default=RES / "countries/segment_fps.csv")
     parser.add_argument("--cuts", type=Path,
                         default=RES / "alignment_gate/crowd_cut_times_applied_lin4080_2026-12-04.csv")

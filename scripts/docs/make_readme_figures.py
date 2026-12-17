@@ -1,4 +1,4 @@
-"""Build the README figures in docs/images from a finished JAAD audit.
+"""Build the README pictures in docs/images from a finished JAAD audit (its charts: crowd/plot_jaad_evaluation.py).
 
 Needs the evidence images saved by scripts/jaad/run_jaad_person_audit.py (results folder from
 config) and its re-decided claims. The JAAD clips are CC BY 4.0 (Rasouli et al.).
@@ -12,11 +12,7 @@ import json
 import re
 from pathlib import Path
 
-import matplotlib
-
-matplotlib.use("Agg")
-import matplotlib.pyplot as plt  # noqa: E402
-from PIL import Image, ImageDraw, ImageFont  # noqa: E402
+from PIL import Image, ImageDraw, ImageFont
 
 import common  # noqa: E402
 from scripts.core.config import ProjectConfig  # noqa: E402
@@ -129,7 +125,8 @@ def trajectory_strip(folder: Path, picks: int = 3) -> Image.Image:
 
 
 def decision(run: Path, split: str, video: str, person: int) -> tuple[dict, dict | None]:
-    result = json.loads((run / f"jaad_person_audit_{split}" / "details" / f"{video}.json").read_text(encoding="utf-8"))["result"]
+    details = run / f"jaad_person_audit_{split}" / "details" / f"{video}.json"
+    result = json.loads(details.read_text(encoding="utf-8"))["result"]
     check = next((c for c in result["crossing_checks"] if c["person_id"] == person), None)
     person_decision = next((d for d in result["person_decisions"] if d["person_id"] == person), None)
     return check, person_decision
@@ -148,7 +145,8 @@ def claim_figure(run: Path) -> None:
     save(stack([
         trajectory_strip(folder),
         caption_block([
-            ("Stage 1 (crowd-city):", f"{video}, person {person} passes in front of the camera with the feet on the road: a potential crossing."),
+            ("Stage 1 (crowd-city):", f"{video}, person {person} passes in front of the camera with the feet on "
+             "the road: a potential crossing."),
             ("Stage 2 crossing check:", f"{check['answer']}. {check['evidence_summary']}"),
             ("Stage 2 infrastructure:", person_decision["context"]["evidence_summary"]),
             ("Result:", "claim. JAAD: crossing, no pedestrian crossing and no traffic light annotated. Correct."),
@@ -186,7 +184,8 @@ def rejected_figure(run: Path) -> None:
     save(stack([
         trajectory_strip(evidence_folder(run, split, video, person)),
         caption_block([
-            ("Stage 1 (crowd-city):", f"{video}, person {person} passes in front of the camera: a potential crossing."),
+            ("Stage 1 (crowd-city):", f"{video}, person {person} passes in front of the camera: a potential "
+             "crossing."),
             ("Stage 2 crossing check:", f"{check['answer']}. {check['evidence_summary']}"),
             ("Result:", "no claim. JAAD: a bystander, not crossing."),
         ], WIDTH),
@@ -205,59 +204,6 @@ def infrastructure_figure(run: Path) -> None:
             ("Result:", "no claim (COMPLIANT). JAAD: pedestrian crossing annotated."),
         ], WIDTH),
     ]), "infrastructure_example.jpg")
-
-
-def funnel_figure() -> None:
-    stages = [
-        ("JAAD crossers with no zebra\ncrossing and no traffic light", 111),
-        ("proposed by stage 1\n(crowd-city detector)", 40),
-        ("confirmed as crossing by\nthe VLM crossing check", 29),
-        ("claimed after the VLM\ninfrastructure check", 22),
-    ]
-    fig, ax = plt.subplots(figsize=(9, 3.6), dpi=150)
-    colours = ["#b0b7c3", "#7d9cc8", "#4f7fc0", "#2a9d5c"]
-    for index, ((label, value), colour) in enumerate(zip(stages, colours)):
-        ax.barh(index, value, color=colour)
-        note = " (+1 claim JAAD does not list: video_0092, correct on review)" if index == 3 else ""
-        ax.text(value + 1.5, index, f"{value}{note}", va="center", fontsize=10)
-    ax.set_yticks(range(len(stages)), [label for label, _ in stages], fontsize=10)
-    ax.invert_yaxis()
-    ax.set_xlim(0, 125)
-    ax.set_xlabel("JAAD pedestrians (train, val, and test splits)")
-    ax.set_title("No wrong claims: 23 of 23 correct (22 confirmed by JAAD, 1 by manual review)", fontsize=11)
-    for side in ("top", "right"):
-        ax.spines[side].set_visible(False)
-    fig.tight_layout()
-    OUTPUT.mkdir(parents=True, exist_ok=True)
-    fig.savefig(OUTPUT / "evaluation_funnel.png")
-    logger.info("Saved {}", OUTPUT / "evaluation_funnel.png")
-
-
-def stage1_chart() -> None:
-    """Precision and recall of crowd-city's crossing decision alone, from the saved evaluation."""
-
-    summary = json.loads((ProjectConfig.load().path("results") / "crowd_city_stage1" / "summary.json").read_text(encoding="utf-8"))
-    rules = [("road_crossing", "road_crossing (default)", "#2a9d5c"), ("detector", "detector (older, box only)", "#7d9cc8")]
-    metrics = [("precision", "Precision\n(accepted tracks that cross)"), ("recall", "Recall\n(all JAAD crossers)"),
-               ("eligible_recall", "Recall\n(crossers with no zebra, no light)")]
-    fig, ax = plt.subplots(figsize=(9, 3.8), dpi=150)
-    width = 0.36
-    for offset, (key, label, colour) in enumerate(rules):
-        values = [100 * summary[key][metric] for metric, _ in metrics]
-        bars = ax.bar([i + (offset - 0.5) * width for i in range(len(metrics))], values, width, color=colour, label=label)
-        for bar, value in zip(bars, values):
-            ax.text(bar.get_x() + bar.get_width() / 2, value + 1.5, f"{value:.1f}%", ha="center", fontsize=9)
-    ax.set_xticks(range(len(metrics)), [label for _, label in metrics], fontsize=9)
-    ax.set_ylim(0, 112)
-    ax.set_ylabel("%")
-    ax.set_title(f"crowd-city's crossing decision on JAAD ({summary['videos']} videos, no VLM)", fontsize=11)
-    ax.legend(frameon=False, fontsize=9, loc="upper right", bbox_to_anchor=(1.0, 0.92))
-    for side in ("top", "right"):
-        ax.spines[side].set_visible(False)
-    fig.tight_layout()
-    OUTPUT.mkdir(parents=True, exist_ok=True)
-    fig.savefig(OUTPUT / "stage1_crowd_city.png")
-    logger.info("Saved {}", OUTPUT / "stage1_crowd_city.png")
 
 
 def stage1_example_figure() -> None:
@@ -288,15 +234,19 @@ def stage1_example_figure() -> None:
         ok, image = capture.read()
         if not ok:
             raise RuntimeError(f"Cannot read frame {frame_index} of {clip}")
-        small = cv2.cvtColor(cv2.resize(image, (segmenter.input_width, segmenter.input_height), interpolation=cv2.INTER_AREA), cv2.COLOR_BGR2RGB)
+        small = cv2.cvtColor(cv2.resize(image, (segmenter.input_width, segmenter.input_height),
+                                        interpolation=cv2.INTER_AREA), cv2.COLOR_BGR2RGB)
         labels, _ = segmenter.segment(small[None])
-        road = cv2.resize((labels[0] == 0).astype(np.uint8), (image.shape[1], image.shape[0]), interpolation=cv2.INTER_NEAREST) > 0
+        road = cv2.resize((labels[0] == 0).astype(np.uint8), (image.shape[1], image.shape[0]),
+                          interpolation=cv2.INTER_NEAREST) > 0
         shaded = image.copy()
         shaded[road] = (0.62 * shaded[road] + 0.38 * np.array([255, 120, 40])).astype(np.uint8)
-        box = next(o.box for o in joined if o.track_id == event.person_id and o.frame_index == frame_index and o.class_id == 0)
+        box = next(o.box for o in joined if o.track_id == event.person_id and o.frame_index == frame_index
+                   and o.class_id == 0)
         colour = (60, 170, 40) if accepted else (40, 40, 220)
         height, width = image.shape[:2]
-        cv2.rectangle(shaded, (int(box.x1 * width), int(box.y1 * height)), (int(box.x2 * width), int(box.y2 * height)), colour, 5)
+        cv2.rectangle(shaded, (int(box.x1 * width), int(box.y1 * height)), (int(box.x2 * width), int(box.y2 * height)),
+                      colour, 5)
         return Image.fromarray(cv2.cvtColor(shaded, cv2.COLOR_BGR2RGB))
 
     accepted = result.valid_events[0]
@@ -308,8 +258,10 @@ def stage1_example_figure() -> None:
         row_same_height([left, right], WIDTH),
         caption_block([
             ("Road (blue):", "SegFormer's road surface, read under the feet at sampled frames."),
-            ("Accepted:", f"{video}, person {accepted.person_id} passes in front of the camera with the feet on the road at a walking pace."),
-            ("Rejected:", f"{video}, person {rejected.person_id} passes the box rules but is dropped: {reasons[rejected.person_id]}."),
+            ("Accepted:", f"{video}, person {accepted.person_id} passes in front of the camera with the feet "
+             "on the road at a walking pace."),
+            ("Rejected:", f"{video}, person {rejected.person_id} passes the box rules but is dropped: "
+             f"{reasons[rejected.person_id]}."),
         ], WIDTH),
     ]), "stage1_example.jpg")
 
@@ -320,8 +272,6 @@ def main() -> None:
     views_figure(run)
     rejected_figure(run)
     infrastructure_figure(run)
-    funnel_figure()
-    stage1_chart()
     stage1_example_figure()
 
 

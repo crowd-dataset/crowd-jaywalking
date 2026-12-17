@@ -1,14 +1,15 @@
 """Figures of the primary analysis (scripts/crowd/primary_analysis.py): png at 300 dpi and html with Plotly embedded.
 
-  fig1_u_against_s       unmarked share u against the audited share without a facility s, 67 countries, with the
-                         lines of crossing at random moments (u = s), of a constant preference at the pooled psi and
-                         the quasi-binomial fit; one panel per audit model.
-  fig2_psi_by_country    psi by country with 95% intervals, pooled estimate and 95% prediction interval.
-  fig3_localities        localities with >= 9 audit windows: logit u against logit s as deviations from the
-                         country mean, with the pooled within-country slope.
-  fig4_norms             odds ratio per SD of 16 measures of norms, institutions, law and enforcement, with the
-                         equivalence band 0.8 to 1.25.
-  fig5_label_error       beta and the percentage-point slope against the share f of wrong "at a marking" labels.
+  unmarked_share_against_streets     unmarked share u against the audited share without a facility s, 67 countries,
+                         with the lines of crossing at random moments (u = s), of a constant preference at the pooled
+                         psi and the quasi-binomial fit; one panel per audit model.
+  crossing_choice_by_country         psi by country with 95% intervals, pooled estimate and 95% prediction interval.
+  localities_share_against_streets   localities with >= 9 audit windows: logit u against logit s as deviations from
+                         the country mean, with the pooled within-country slope.
+  norms_institutions_law             odds ratio per SD of 16 measures of norms, institutions, law and enforcement,
+                         with the equivalence band 0.8 to 1.25.
+  label_error_constant_share         beta and the percentage-point slope against the share f of wrong "at a marking"
+                         labels.
 
     uv run --no-project -p 3.12 --with 'pandas>=3' --with statsmodels --with scipy --with matplotlib --with plotly \
         python scripts/crowd/primary_figures.py --output-dir OUT
@@ -70,10 +71,10 @@ def legend_continents(ax) -> None:
         ax.scatter([], [], s=14, color=COLOURS[c], label=c)
 
 
-# ---------------------------------------------------------------- figure 1
+# ---------------------------------------------------------------- unmarked share against streets
 
 def place_labels(ax, fh, t, uh, audit, i, lines) -> None:
-    """Line labels and country labels of figure 1 (first version: offsets per country)."""
+    """Line labels and country labels of the figure of unmarked share against streets (offsets per country)."""
     ax.text(0.17, 0.42, "u = s:\ncrossing at\nrandom moments", fontsize=7, color="#555555")
     ax.text(0.86, 0.045, lines[1][3].replace(", ", ",\n"), fontsize=7, color="#555555", ha="left")
     ax.text(0.66, 0.0035, lines[2][3], fontsize=7, color="#000000")
@@ -88,8 +89,9 @@ def place_labels(ax, fh, t, uh, audit, i, lines) -> None:
                               showarrow=False, xshift=22, yshift=6, font=dict(size=10), row=1, col=i + 1)
 
 
-def fig1(tables: dict, models: pd.DataFrame, out: Path, placer=place_labels, name: str = "fig1_u_against_s",
-         ylim: tuple = (0.001, 0.97), check=None) -> None:
+def share_against_streets(tables: dict, models: pd.DataFrame, out: Path, placer=place_labels,
+                          name: str = "unmarked_share_against_streets", ylim: tuple = (0.001, 0.97),
+                          check=None) -> None:
     fig, axes = plt.subplots(1, 2, figsize=(180 * MM, 92 * MM), constrained_layout=True)
     fh = make_subplots(rows=1, cols=2, subplot_titles=[NAMES[a] for a in AUDITS], horizontal_spacing=0.08)
     grid = np.linspace(0.03, 0.985, 200)
@@ -151,9 +153,9 @@ def fig1(tables: dict, models: pd.DataFrame, out: Path, placer=place_labels, nam
     save(fig, fh, out, name)
 
 
-# ---------------------------------------------------------------- figure 2
+# ---------------------------------------------------------------- crossing choice by country
 
-def fig2(tables: dict, models: pd.DataFrame, out: Path) -> None:
+def choice_by_country(tables: dict, models: pd.DataFrame, out: Path) -> None:
     order = tables["qwen"].sort_values("psi").country.tolist()
     fig, axes = plt.subplots(1, 2, figsize=(180 * MM, 215 * MM), sharey=False, constrained_layout=True)
     fh = make_subplots(rows=1, cols=2, subplot_titles=[NAMES[a] for a in AUDITS], horizontal_spacing=0.12)
@@ -199,12 +201,12 @@ def fig2(tables: dict, models: pd.DataFrame, out: Path) -> None:
         fh.update_yaxes(categoryorder="array", categoryarray=order, tickfont=dict(size=9), row=1, col=i + 1)
     fig.legend(*axes[0].get_legend_handles_labels(), loc="outside lower center", ncol=6, frameon=False)
     fh.update_layout(width=1300, height=1500)
-    save(fig, fh, out, "fig2_psi_by_country")
+    save(fig, fh, out, "crossing_choice_by_country")
 
 
-# ---------------------------------------------------------------- figure 3
+# ---------------------------------------------------------------- localities
 
-def fig3(locs: dict, models: pd.DataFrame, tables: dict, out: Path) -> None:
+def localities_against_streets(locs: dict, models: pd.DataFrame, tables: dict, out: Path) -> None:
     fig, axes = plt.subplots(1, 2, figsize=(180 * MM, 90 * MM), constrained_layout=True)
     fh = make_subplots(rows=1, cols=2, subplot_titles=[NAMES[a] for a in AUDITS], horizontal_spacing=0.08)
     for i, (audit, ax) in enumerate(zip(AUDITS, axes)):
@@ -259,12 +261,12 @@ def fig3(locs: dict, models: pd.DataFrame, tables: dict, out: Path) -> None:
         fh.update_yaxes(title_text="logit u, deviation from country mean", range=[-3.5, 3.5], row=1, col=i + 1)
     fig.legend(*axes[0].get_legend_handles_labels(), loc="outside lower center", ncol=6, frameon=False)
     fh.update_layout(width=1300, height=650)
-    save(fig, fh, out, "fig3_localities")
+    save(fig, fh, out, "localities_share_against_streets")
 
 
-# ---------------------------------------------------------------- figure 4
+# ---------------------------------------------------------------- norms, institutions, law
 
-def fig4(models: pd.DataFrame, out: Path) -> None:
+def norms(models: pd.DataFrame, out: Path) -> None:
     n = models[models.analysis == "norms_odds_ratio_per_sd"].copy()
     n["label"] = n.specification.str.split("; ").str[0]
     n["main"] = n.specification.str.contains("road deaths")
@@ -311,12 +313,12 @@ def fig4(models: pd.DataFrame, out: Path) -> None:
     fig.legend(*axes[0].get_legend_handles_labels(), loc="lower center", bbox_to_anchor=(0.6, 0.0),
                frameon=False, ncol=2, title="thin line 95% interval, thick line 90% interval", title_fontsize=7)
     fh.update_layout(width=1400, height=700)
-    save(fig, fh, out, "fig4_norms")
+    save(fig, fh, out, "norms_institutions_law")
 
 
-# ---------------------------------------------------------------- figure 5
+# ---------------------------------------------------------------- label error
 
-def fig5(models: pd.DataFrame, out: Path) -> None:
+def label_error(models: pd.DataFrame, out: Path) -> None:
     le = models[models.analysis.isin(["label_error_slope", "label_error_pp_linear"])].copy()
     le["target"] = le.specification.str.split("; f ").str[0]
     targets = list(dict.fromkeys(le.target))
@@ -361,7 +363,7 @@ def fig5(models: pd.DataFrame, out: Path) -> None:
             ax.set_xticks([0, 0.05, 0.1, 0.15, 0.2])
     axes[0, 0].legend(frameon=False, loc="upper right")
     fh.update_layout(width=1300, height=420 * len(targets))
-    save(fig, fh, out, "fig5_label_error")
+    save(fig, fh, out, "label_error_constant_share")
 
 
 def main() -> None:
@@ -380,12 +382,12 @@ def main() -> None:
         t["x"] = logit_h(t.none, t.windows)
         tables[audit] = t
         locs[audit] = pd.read_csv(args.localities.format(audit=audit))
-    fig1(tables, models, out)
-    fig2(tables, models, out)
-    fig3(locs, models, tables, out)
-    fig4(models, out)
-    fig5(models, out)
-    print(json.dumps(sorted(p.name for p in out.glob("fig*"))))
+    share_against_streets(tables, models, out)
+    choice_by_country(tables, models, out)
+    localities_against_streets(locs, models, tables, out)
+    norms(models, out)
+    label_error(models, out)
+    print(json.dumps(sorted(p.name for p in out.iterdir() if p.suffix in (".png", ".pdf", ".html"))))
 
 
 if __name__ == "__main__":

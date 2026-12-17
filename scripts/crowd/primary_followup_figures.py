@@ -1,8 +1,9 @@
-"""Redrawn figures of the primary analysis: figure 1 with labels that cover no point and no other label, and the
-label-error figure with four forms of error (scripts/crowd/primary_followup.py).
+"""Redrawn figures of the primary analysis: the unmarked share against streets with labels that cover no point and no
+other label, and the label-error figure with four forms of error (scripts/crowd/primary_followup.py).
 
-  fig1_u_against_s_v2     as fig1_u_against_s; labels stacked with leader lines, checked for overlap after layout.
-  fig5_label_error_v2     beta and the slope in percentage points against the parameter of each form (A constant
+  unmarked_share_against_streets_labelled   as unmarked_share_against_streets; labels stacked with leader lines,
+                          checked for overlap after layout.
+  label_error_forms_a_to_d   beta and the slope in percentage points against the parameter of each form (A constant
                           sensitivity, B mechanism, C constant predictive value, D adverse), countries with controls
                           and localities within country; JAAD's estimates marked where a form has one.
 
@@ -94,7 +95,7 @@ def check_overlaps(fig, axes) -> None:
                 if boxes[j].overlaps(boxes[k]):
                     problems.append(f"{ax.get_title(loc='left')}: '{texts[j].get_text()[:20]}' and "
                                     f"'{texts[k].get_text()[:20]}' overlap")
-    print("fig1_v2 overlap check:", problems or "none")
+    print("label overlap check:", problems or "none")
 
 
 # ---------------------------------------------------------------- label forms
@@ -129,7 +130,7 @@ ROWS = (("country_controls", "beta", "β, countries with controls"),
         ("within", "pp", "points per 10 points, within"))
 
 
-def fig5_v2(grid: pd.DataFrame, marks: dict, out: Path) -> None:
+def label_error_forms(grid: pd.DataFrame, marks: dict, out: Path) -> None:
     fig, axes = plt.subplots(4, 4, figsize=(180 * pf.MM, 175 * pf.MM), constrained_layout=True, sharex="col")
     fh = make_subplots(rows=4, cols=4, horizontal_spacing=0.05, vertical_spacing=0.06,
                        subplot_titles=[FORMS[f][0].replace("\n", " ") if r == 0 else "" for r in range(4)
@@ -183,7 +184,7 @@ def fig5_v2(grid: pd.DataFrame, marks: dict, out: Path) -> None:
     lab += ["JAAD, legal designation (grey: 95% interval)", "JAAD, marking or light in view"]
     fig.legend(h, lab, loc="outside lower center", ncol=4, frameon=False)
     fh.update_layout(width=1500, height=1300)
-    pf.save(fig, fh, out, "fig5_label_error_v2")
+    pf.save(fig, fh, out, "label_error_forms_a_to_d")
 
 
 def main() -> None:
@@ -202,11 +203,11 @@ def main() -> None:
         t["u"] = t.unmarked / t.judged
         t["x"] = logit_h(t.none, t.windows)
         tables[audit] = t
-    pf.fig1(tables, models, out, placer=stacked, name="fig1_u_against_s_v2", ylim=(0.0008, 0.985),
-            check=check_overlaps)
+    pf.share_against_streets(tables, models, out, placer=stacked, name="unmarked_share_against_streets_labelled",
+                             ylim=(0.0008, 0.985), check=check_overlaps)
     marks = jaad_marks(args.jaad)
     print("JAAD marks:", json.dumps(marks) if marks else "file not found, no marks drawn")
-    fig5_v2(pd.read_csv(args.grid or out / "followup" / "label_forms_grid.csv"), marks, out)
+    label_error_forms(pd.read_csv(args.grid or out / "followup" / "label_forms_grid.csv"), marks, out)
 
 
 if __name__ == "__main__":

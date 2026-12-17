@@ -9,7 +9,7 @@ Writes two files:
   <form data>/law/sample.csv   claim_id, country, locality, conditions (JSON list of [id, text]); served
   <private>/law_model.csv      claim_id, condition, model (YES/NO/UNKNOWN as the model answered), label; never served
 
-    python scripts/review/make_law_check.py <validation>/sample.csv paper_data/stats/law/*.jsonl \
+    python scripts/review/make_law_check.py <validation>/sample.csv run_summaries/law/*.jsonl \
         --rules configs/jaywalking_rules.json --form-data <folder> --model-out <private folder>/law_model.csv
 """
 

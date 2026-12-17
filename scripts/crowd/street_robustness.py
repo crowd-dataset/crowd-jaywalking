@@ -209,7 +209,7 @@ def b3(t, c, segments, windows, boot: int = 500, simex_boot: int = 100) -> dict:
     s_star, tau2, rel = calibrate(c.s, c.var_s, pd.Series(c.s.mean(), index=c.index))
     out["city_gee"] = {"naive": naive, "reliability": round(rel, 3),
                        "regression_calibration": gee("unmarked ~ s", c.assign(s=s_star))}
-    # cities within country (the manuscript's within-country model)
+    # cities within country (the main within-country model)
     multi = c[c.groupby("country").locality.transform("size") > 1].copy()
 
     def within_fit(dd):
@@ -436,7 +436,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--windows", type=Path, default=Path("results/audit_windows.csv"))
     parser.add_argument("--summaries", nargs="+", type=Path,
-                        default=sorted(Path("paper_data/stats").glob("summary_*.json")))
+                        default=sorted(Path("run_summaries").glob("summary_*.json")))
     parser.add_argument("--mapping", type=Path, default=Path("mapping.csv"))
     parser.add_argument("--output-dir", type=Path, default=Path("work/countries"))
     parser.add_argument("--parts", nargs="+", default=["B1", "B2", "B3", "B4", "B5", "B6", "B7", "B8"])

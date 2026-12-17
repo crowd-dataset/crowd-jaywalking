@@ -13,7 +13,7 @@ import pytest
 
 pd = pytest.importorskip("pandas")
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts" / "crowd"))
-from counted_runs import counted_people, counted_runs, with_supplement  # noqa: E402
+from counted_runs import counted_people, counted_runs, with_missing_rows  # noqa: E402
 
 
 def people(key, machine, run, labels):
@@ -77,11 +77,11 @@ def test_counted_people_takes_one_run_and_never_fills_missing(table):
     assert "seg_missing" not in set(rows.video_key) and "seg_zero" not in set(rows.video_key)
 
 
-def test_supplement_fills_the_missing_run(table, tmp_path):
+def test_rebuilt_rows_fill_the_missing_run(table, tmp_path):
     extra = pd.DataFrame(people("seg_missing", "c", "r3", ["JAYWALKING"] * 2 + ["COMPLIANT"] * 5
                                 + ["NOT_EVALUATED"] * 2) + people("seg_in", "a", "r1", ["JAYWALKING"]))
-    extra.to_csv(tmp_path / "supplement.csv", index=False)
-    full = with_supplement(table, tmp_path / "supplement.csv")
+    extra.to_csv(tmp_path / "rebuilt.csv", index=False)
+    full = with_missing_rows(table, tmp_path / "rebuilt.csv")
     assert len(full) == len(table) + 9   # the row of a run already in the table is not added again
     assert counted_runs(full, SUMMARIES)["seg_missing"].run == ("c", "r3")
-    assert with_supplement(table, tmp_path / "absent.csv") is table
+    assert with_missing_rows(table, tmp_path / "absent.csv") is table

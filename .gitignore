@@ -68,3 +68,5 @@ results
 HANDOFF.md
 # Intermediate results of the analysis scripts (local only)
 work/
+# Run summaries and stage-3 records of the counted runs (inputs of the analysis, kept locally)
+run_summaries/

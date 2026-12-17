@@ -231,7 +231,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--windows", type=Path, default=Path("results/audit_windows.csv"))
     parser.add_argument("--summaries", nargs="+", type=Path,
-                        default=sorted(Path("paper_data/stats").glob("summary_*.json")))
+                        default=sorted(Path("run_summaries").glob("summary_*.json")))
     parser.add_argument("--mapping", type=Path, default=Path("mapping.csv"))
     parser.add_argument("--output-dir", type=Path, default=Path("work/localities"))
     args = parser.parse_args()

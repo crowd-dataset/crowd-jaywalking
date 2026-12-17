@@ -2,12 +2,12 @@
 
   L1 crossing alone. A crossing is "with others" when another judged crossing (unmarked or at a marking) of the
      same segment overlaps it within 1 s: the interval [transition start - 1 s, transition end + 1 s] meets another
-     one's (the rule of scripts/crowd/summarise_runs.py, which gave the manuscript's 32.1% against 70.0%). Here it is
+     one's (the rule of scripts/crowd/summarise_runs.py, which gave 32.1% against 70.0%). Here it is
      computed for every judged crossing of the counted runs (release_4tu/crossings.csv), not only those whose
      movement could be measured. Three types: unmarked (JAYWALKING), at a marking without a traffic light (COMPLIANT,
      decision reason names a marked crosswalk and no traffic light) and at a light (decision reason names a traffic
      light; the rule facility_types.py uses). Logistic model with country fixed effects (errors clustered by
-     segment), and conditional logistic within segment; per country shares. The manuscript's claim stays only if
+     segment), and conditional logistic within segment; per country shares. The claim stays only if
      unmarked crossers cross with others less often than people at unsignalised markings.
   L2 street types at the window: judged crossings starting within 5, 15, 30 s of an audit window, window with a
      facility against without (negative binomial, alpha 1, exposure = seconds, country fixed effects, errors
@@ -301,7 +301,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--windows", type=Path, default=Path("results/audit_windows.csv"))
     parser.add_argument("--summaries", nargs="+", type=Path,
-                        default=sorted(Path("paper_data/stats").glob("summary_*.json")))
+                        default=sorted(Path("run_summaries").glob("summary_*.json")))
     parser.add_argument("--release", type=Path, default=HOME / "release_4tu")
     parser.add_argument("--fps", type=Path, default=Path("work/countries/segment_fps.csv"))
     parser.add_argument("--bias-config", type=Path, help="JSON with distributions of f, m, r (default: assumed)")

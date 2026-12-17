@@ -5,7 +5,7 @@ segments the country tables count, each segment once: the population of task A (
 the other label.
 
 Strata: the 67 countries ordered by s, the share of audited street windows without a crossing facility from the
-audit model of the main tables (column no_facility of docs/audit_by_country.csv; ties by country name): ranks 1 to
+main audit model (column no_facility of docs/audit_by_country.csv; ties by country name): ranks 1 to
 22 (most provision), 23 to 44 and 45 to 67 (least provision).
 
 Sample (seed 0): 60 people per stratum. Every country of the stratum gets two; the rest of the 60 go one each to
@@ -30,7 +30,7 @@ Writes:
   <private>/missing_evidence.txt     evidence folders of sampled people that are not in the local copies
 
     python3 scripts/review/make_marking_check.py ~/crowd-jaywalking-results \
-        --summaries paper_data/stats/summary_*.json --countries docs/audit_by_country.csv \
+        --summaries run_summaries/summary_*.json --countries docs/audit_by_country.csv \
         --form-data <folder> --private ~/crowd-jaywalking-results/marking_check
 """
 

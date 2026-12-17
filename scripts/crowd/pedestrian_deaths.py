@@ -11,7 +11,7 @@ and Spearman's rho. The share of road deaths that are pedestrians is related to 
 were unmarked in the same way.
 
     uv run --with pandas --with statsmodels --with scipy python scripts/crowd/pedestrian_deaths.py \
-        --summaries paper_data/stats/summary_*.json
+        --summaries run_summaries/summary_*.json
 """
 
 from __future__ import annotations
@@ -49,7 +49,7 @@ def main() -> None:
     parser.add_argument("--summaries", nargs="+", type=Path, required=True)
     parser.add_argument("--output", type=Path, default=Path("docs/pedestrian_deaths.json"))
     parser.add_argument("--full-precision-dir", type=Path,
-                        help="also write the tables the manuscript reads, unrounded, into this "
+                        help="also write the tables unrounded, into this "
                              "folder (the results root's full_precision/, not copied into docs/)")
     arguments = parser.parse_args()
 

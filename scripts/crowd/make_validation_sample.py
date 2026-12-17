@@ -15,7 +15,7 @@ Evidence folders missing locally (runs whose evidence was not copied) are listed
 in and run again with the same seed to keep the sample.
 
     uv run python scripts/crowd/make_validation_sample.py ~/crowd-jaywalking-results \
-        --summaries paper_data/stats/summary_*.json --output ~/crowd-jaywalking-results/validation
+        --summaries run_summaries/summary_*.json --output ~/crowd-jaywalking-results/validation
 """
 
 from __future__ import annotations

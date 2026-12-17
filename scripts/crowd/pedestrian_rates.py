@@ -12,8 +12,8 @@ each with a 95% interval from a bootstrap over segments (4,000 resamples, seed a
 Segments come from the summaries (each counted once, as in the country tables) and are joined to the
 pedestrian counts by video key.
 
-    uv run python scripts/crowd/pedestrian_rates.py paper/stats/summary_*.json \
-        --pedestrians paper/stats/pedestrians_*.csv --output docs/jaywalking_per_pedestrian.csv
+    uv run python scripts/crowd/pedestrian_rates.py run_summaries/summary_*.json \
+        --pedestrians run_summaries/pedestrians_*.csv --output docs/jaywalking_per_pedestrian.csv
 """
 
 from __future__ import annotations

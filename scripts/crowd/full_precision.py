@@ -4,7 +4,7 @@ A writer that rounds a number for its table (round(x, 3)) can call keep(x, 3) in
 (the table is written byte for byte as before) and carries the value before rounding in .full. unrounded() turns a
 row, a list of rows or a nested dict back into the unrounded values, so that the writer can write the same table
 with full precision into a second folder (the results root's full_precision/ folder, which is not copied into the
-public tables). The manuscript's numbers are then rounded once, from the unrounded value, not a second time from a
+public tables). Reported numbers are then rounded once, from the unrounded value, not a second time from a
 value the writer had rounded already.
 """
 

@@ -1,4 +1,4 @@
-"""Two supplementary figures drawn from results already computed; no estimate is made here.
+"""Two figures drawn from results already computed; no estimate is made here.
 
 1. where_not_on_road: per country, the share of the sampled unmarked crossings that two vision-language models
    coded as not on a road (car park, yard, square), against provision (share of audited street windows with a
@@ -11,7 +11,7 @@
    between-country differences in level that the within-country curve removes.
 
     uv run --no-project -p 3.12 --with 'pandas>=3' --with statsmodels --with scipy --with matplotlib --with plotly \
-        python scripts/crowd/where_supplement_figures.py --output-dir work/manuscript_figures
+        python scripts/crowd/plot_where_and_spacing.py --output-dir work/where_and_spacing_figures
 """
 
 from __future__ import annotations

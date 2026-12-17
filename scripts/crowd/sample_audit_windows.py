@@ -9,7 +9,7 @@ coded by the street-audit prompt of vlm-street-audit (iRAP and MAPS-Mini items) 
 Reads the run summaries (the finished segments, as in the country tables; a segment's key gives its video and
 time span, checked against the mapping's video ids); writes one row per window.
 
-    uv run python scripts/crowd/sample_audit_windows.py paper_data/stats/summary_*.json \
+    uv run python scripts/crowd/sample_audit_windows.py run_summaries/summary_*.json \
         --selections results/selection_67 --output results/audit_windows.csv
 """
 

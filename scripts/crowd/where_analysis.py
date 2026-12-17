@@ -431,7 +431,7 @@ def main() -> None:
     parser.add_argument("--draws", type=int, default=DRAWS)
     parser.add_argument("--seed", type=int, default=SEED)
     parser.add_argument("--full-precision-dir", type=Path,
-                        help="also write the tables the manuscript reads, unrounded, into this "
+                        help="also write the tables unrounded, into this "
                              "folder (the results root's full_precision/, not copied into docs/)")
     args = parser.parse_args()
     out, full = args.output_dir, args.full_precision_dir

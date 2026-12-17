@@ -18,7 +18,7 @@ through the functions here:
     read_windows(path)       the audit windows file; with the rules in force without the windows of excluded
                              segments and those overlapping a confirmed stretch
     load_results(path)       the combined results pickle; with the rules in force its per-person table (with the
-                             rebuilt rows of per_person_supplement.csv) carries the corrected labels, and the rows of
+                             rebuilt rows of per_person_missing_rows.csv) carries the corrected labels, and the rows of
                              excluded segments, of stretch candidates and the stage-3 records of crossings that are no
                              longer unmarked are taken out
     drop_excluded(table)     a DataFrame or list of dicts without rows whose video_key (or key column) is excluded;
@@ -139,8 +139,8 @@ def load_results(path: str | Path) -> dict[str, Any]:
     st = state()
     if not st:
         return data
-    from counted_runs import with_supplement
-    pp = with_supplement(data["per_person"]).copy()
+    from counted_runs import with_missing_rows
+    pp = with_missing_rows(data["per_person"]).copy()
     pp["traffic_light"] = None
     idx = {(m, r, k, int(p)): i for i, m, r, k, p in zip(pp.index, pp.machine, pp.run, pp.video_key, pp.person_id)
            if (m, r, k, int(p)) in st["relabel"]}
@@ -469,7 +469,7 @@ def _fingerprint(f: Path, rules: dict) -> str:
     for v in rules.values():
         if isinstance(v, Path):
             paths += sorted(v.glob("summary_*.json")) if v.is_dir() else [v]
-    sup = Path(rules["pickle"]).parent / "per_person_supplement.csv" if "pickle" in rules else None
+    sup = Path(rules["pickle"]).parent / "per_person_missing_rows.csv" if "pickle" in rules else None
     for p in paths + ([sup] if sup else []):
         st = p.stat() if p.exists() else None
         h.update(f"{p}|{st.st_size if st else -1}|{st.st_mtime_ns if st else -1}".encode())
@@ -501,7 +501,7 @@ def build_state(f: str | Path, cache: bool = True) -> dict:
 
 def _build(f: Path, rules: dict) -> dict:
     import pandas as pd
-    from counted_runs import counted_people, counted_runs, with_supplement
+    from counted_runs import counted_people, counted_runs, with_missing_rows
     counted: dict[str, dict] = {}
     runs_of: dict[str, set] = {}
     for path in sorted(Path(rules["summaries"]).glob("summary_*.json")):
@@ -513,7 +513,7 @@ def _build(f: Path, rules: dict) -> dict:
                 counted[s["video_key"]] = s
                 runs_of[s["video_key"]] = runs
     data = pd.read_pickle(rules["pickle"])
-    everyone = with_supplement(data["per_person"])
+    everyone = with_missing_rows(data["per_person"])
     status = counted_runs(everyone, counted, runs_of)
     rows = counted_people(everyone, counted, status).copy()
     rows["person_id"] = rows.person_id.astype(int)

@@ -4,7 +4,7 @@ __pycache__
 **/__pycache__
 data
 paper
-paper_data
+run_summaries
 docs
 tests
 results/*

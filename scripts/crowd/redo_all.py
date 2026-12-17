@@ -1,4 +1,10 @@
-"""Every result of the paper made again from the counted run, in order, into one output root (nothing replaced).
+"""Every figure, table and value made from the counted run, in order, into one folder.
+
+Nothing is replaced. Run it without arguments from a checkout that has the inputs of configs/analysis_inputs.json.
+
+The output folder gets the results, one log per command (logs/) and run.log: the commands, then every figure, table
+and value under a descriptive name (also in reported_values.txt and .csv). A value that a
+normal run cannot make again is marked there with the stored result it was read from.
 
 The final run is: copy the data set's speed-scan files and turn them into the stretches file of the rules, set the
 flag "in_force" of configs/final_rules.json (or pass --rules), run this driver. The rules of the final data are
@@ -8,27 +14,31 @@ them); the counted run as written (run summaries, audit windows, per-person tabl
 Steps (each a script of scripts/crowd with its own command; a failed step is recorded and the driver goes on):
   rules         final_data.py build and coverage: step table, changes, the loaders' check, where frame, stage 3
   docs          country tables, audit analysis, audit agreement, audit within segments, streets or culture,
-                pedestrian deaths, movement bounds, and their figures (the README's tables and figures)
+                pedestrian deaths, movement bounds, counts of the run, the infrastructure and trust statistics, the
+                audit models of the second audit model (and of the first on the same windows), the outcomes of the
+                timing correction, and their figures (the README's tables and figures)
   release       the data package (make_release.py), from the docs tables made above
   countries     country and city tables of the audit models (channelling A and G0), street robustness,
                 measurement checks
   localities    locality models (locality_multilevel), sampling coverage, secondary tests
   facility      facility types
   map           map models (osm_provision_models)
-  primary       primary analysis (all parts) and its follow-up; the paper's figures 1 to 5
-  spacing       crossing spacing, city map slopes, map label error
-  where         where unmarked crossings happen (sample analysis, correction, supplement figures), under the rules'
-                sample
+  primary       primary analysis (all parts) and its follow-up; their figures
+  spacing       crossing spacing, city map slopes, map label error, label-error forms E and F (primary and
+                map-based estimates)
+  where         where unmarked crossings happen (sample analysis, correction, figures), under the rules'
+                sample, and that sample against the data it was drawn from
   robustness    the main estimators as counted, with the timing-affected segments left out, and final
-Not made here (listed in not_made.csv): the institutions models (fixed input paths), the per-country crossing bar
-charts of the README, README numbers, the second audit model's audit models.
+  values        prints every figure, table and value (reported_values.py)
+Not made here (listed in not_made.csv): the institutions models (fixed input paths; not among the reported results).
 
 --inputs is a JSON file with the inputs that are not counted data (audit answers, OpenStreetMap measures, country
-measures, the where sample and its answers, JAAD label errors, trust, WHO deaths, country controls).
+measures, the where sample and its answers, JAAD label errors, trust, WHO deaths, country controls) and the stored
+results; what it leaves out is taken from configs/analysis_inputs.json.
 
     uv run --no-project -p 3.12 --with 'pandas>=3' --with statsmodels --with scipy --with plotly --with kaleido \\
         --with numpyro --with jax --with matplotlib \\
-        python scripts/crowd/redo_all.py --output-root OUT --inputs INPUTS.json [--rules RULES] [--steps ...]
+        python scripts/crowd/redo_all.py [--output-root OUT] [--inputs INPUTS.json] [--rules RULES] [--steps ...]
 """
 
 from __future__ import annotations
@@ -37,6 +47,7 @@ import argparse
 import csv
 import json
 import os
+import shutil
 import subprocess
 import sys
 import time
@@ -45,7 +56,26 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 STEPS = ("rules", "docs", "release", "countries", "localities", "facility", "map", "primary", "spacing", "where",
-         "robustness")
+         "robustness", "values")
+INPUTS = ROOT / "configs" / "analysis_inputs.json"
+# the countries of each bar chart of the README
+BAR_CHARTS = {
+    "six_countries": ["China", "Japan", "Bangladesh", "France", "Sweden", "Denmark"],
+    "korea_vietnam": ["South Korea", "Vietnam"],
+    "india": ["India"],
+    "seven_countries": ["Brazil", "Indonesia", "Poland", "South Africa", "Thailand", "Türkiye", "United States"],
+    "new_countries_1": ["Algeria", "Argentina", "Australia", "Austria", "Azerbaijan", "Belarus", "Belgium",
+                        "Bosnia and Herzegovina", "Bulgaria"],
+    "new_countries_2": ["Cambodia", "Canada", "Chile", "Croatia", "Cyprus", "Czechia", "Egypt", "Estonia", "Finland"],
+    "new_countries_3": ["Gambia", "Germany", "Greece", "Hong Kong", "Hungary", "Iran", "Ireland", "Italy", "Jordan"],
+    "new_countries_4": ["Malaysia", "Mexico", "Mongolia", "Myanmar", "Netherlands", "New Zealand", "Nigeria",
+                        "Norway"],
+    "new_countries_5": ["Pakistan", "Philippines", "Portugal", "Romania", "Russia", "Singapore", "Spain",
+                        "Switzerland"],
+    "new_countries_6": ["Syria", "Taiwan", "Uganda", "Ukraine", "United Arab Emirates", "United Kingdom",
+                        "Uzbekistan", "Venezuela"],
+}
+TRUST_EXCLUDED = ["Gambia", "Syria", "Bangladesh"]
 
 
 def plan(o: Path, i: dict, rules: Path) -> list[tuple[str, str, list]]:
@@ -55,8 +85,8 @@ def plan(o: Path, i: dict, rules: Path) -> list[tuple[str, str, list]]:
     d, rel, c, loc = o / "docs", o / "release", o / "countries", o / "localities"
     m, pr, sp, wh = o / "map", o / "primary", o / "spacing", o / "where"
     cty, lq = str(c / "A1_countries_{audit}.csv"), str(loc / "J_localities_primary_{audit}.csv")
-    img = d / "images"
-    # unrounded values of the tables the manuscript reads (full_precision/ is not copied into docs/)
+    img, rc, same = d / "images", o / "run_counts", o / "docs_same_windows"
+    # the same tables unrounded (full_precision/ is not copied into docs/)
     fd, fw = o / "full_precision" / "docs", o / "full_precision" / "where" / "analysis_all"
     return [
         ("rules", "final_data", ["final_data.py", "--output-dir", o / "final_data", "--rules", rules,
@@ -90,10 +120,33 @@ def plan(o: Path, i: dict, rules: Path) -> list[tuple[str, str, list]]:
                                                       d / "infrastructure_by_country.csv", "--exclude", "Bangladesh",
                                                       "--output", img / "infrastructure_scatter_zoom.png", "--html"]),
         ("docs", "plot_infrastructure_trust", ["plot_infrastructure_trust.py", d / "infrastructure_by_country.csv",
-                                               i["trust"], "--exclude", "Gambia", "Syria", "Bangladesh",
+                                               i["trust"], "--exclude", *TRUST_EXCLUDED,
                                                "--output-dir", img]),
         ("docs", "plot_streets_culture", ["plot_streets_culture.py", "--report", d / "streets_or_culture.json",
                                           "--countries", d / "streets_or_culture_countries.csv", "--output-dir", img]),
+        *[("docs", f"plot_country_crossings_{group}", [
+            "plot_country_crossings.py", "--table", d / "crossings_by_country.csv", "--countries", *names, "--output",
+            img / f"{group}_crossings.png", "--html"]) for group, names in BAR_CHARTS.items()],
+        ("docs", "plot_jaad_evaluation", ["plot_jaad_evaluation.py", "--stage1",
+                                          Path(i["stored"]["jaad_stage1"]) / "crowd_city_stage1" / "summary.json",
+                                          "--audits", *[Path(i["stored"]["jaad_audits"]) / "wsl5090"
+                                                        / "jaad_crowd_city_vlm_v3_noveto"
+                                                        / f"jaad_person_audit_{split}" / "summary.json"
+                                                        for split in ("test", "train", "val")],
+                                          "--output-dir", img]),
+        ("docs", "run_counts", ["run_counts.py", "--summaries", *S, "--windows", W, "--errors", i["errors"],
+                                "--gemma", G, "--output-dir", rc]),
+        ("docs", "infrastructure_statistics", ["infrastructure_statistics.py", d / "infrastructure_by_country.csv",
+                                               i["trust"], "--exclude", *TRUST_EXCLUDED, "--planned",
+                                               rc / "planned_by_country.csv", "--output",
+                                               d / "infrastructure_statistics.json"]),
+        ("docs", "trust_residuals", ["trust_residuals.py", d / "infrastructure_by_country.csv", i["trust"],
+                                     "--exclude", *TRUST_EXCLUDED, "--output", d / "trust_residuals.json"]),
+        *[("docs", f"audit_analysis_same_windows_{name}", [
+            "audit_analysis.py", d / "audit_windows_both.csv", answers, *S, "--controls", i["controls"],
+            "--output-dir", same / name]) for name, answers in (("qwen", Q), ("gemma", G))],
+        ("docs", "box_timing_outcomes", ["box_timing_outcomes.py", "--measured", i["timing_measured"],
+                                         "--output-dir", o / "box_timing"]),
         ("release", "make_release", ["make_release.py", P, *S, "--output", rel, "--windows", W, "--qwen", Q,
                                      "--gemma", G, "--docs", d]),
         ("countries", "channelling", ["channelling.py", "--parts", "A", "G0", "--windows", W, "--summaries", *S,
@@ -137,6 +190,12 @@ def plan(o: Path, i: dict, rules: Path) -> list[tuple[str, str, list]]:
         ("spacing", "map_label_error", ["map_label_error.py", "--output-dir", o / "city_map", "--osm", i["osm"],
                                         "--localities", loc / "J_localities_primary_qwen.csv",
                                         "--country-table", str(m / "D_countries_{audit}.csv")]),
+        ("spacing", "label_error_extra_forms_map", ["label_error_extra_forms.py", "--part", "map", "--output-dir",
+                                                    o / "label_forms_e_f", "--osm", i["osm"],
+                                                    "--localities", loc / "J_localities_primary_qwen.csv",
+                                                    "--country-table", str(m / "D_countries_{audit}.csv")]),
+        ("spacing", "label_error_extra_forms", ["label_error_extra_forms.py", "--part", "primary", "--output-dir",
+                                                o / "label_forms_e_f", "--countries", cty, "--localities", lq]),
         ("where", "where_analysis", ["where_analysis.py", "--answers", i["where_answers"], "--items",
                                      i["where_items"], "--sample", i["where_sample"], "--countries",
                                      c / "A1_countries_qwen.csv", "--countries-second", c / "A1_countries_gemma.csv",
@@ -153,30 +212,43 @@ def plan(o: Path, i: dict, rules: Path) -> list[tuple[str, str, list]]:
         ("where", "where_correction", ["where_correction.py", "--answers", i["where_answers"], "--items",
                                        i["where_items"], "--sample", i["where_sample"], "--countries", cty,
                                        "--output-dir", wh / "correction"]),
-        ("where", "where_supplement_figures", ["where_supplement_figures.py", "--output-dir", wh / "figures",
-                                               "--where", wh, "--osm", i["osm"], "--localities",
-                                               loc / "J_localities_primary_qwen.csv", "--measures", i["measures"],
-                                               "--spacing", sp]),
+        ("where", "plot_where_and_spacing", ["plot_where_and_spacing.py", "--output-dir", wh / "figures",
+                                             "--where", wh, "--osm", i["osm"], "--localities",
+                                             loc / "J_localities_primary_qwen.csv", "--measures", i["measures"],
+                                             "--spacing", sp]),
+        ("where", "where_sample_frame", ["where_sample_frame.py", "--sample", i["where_sample"], "--items",
+                                         i["where_items"], "--answers", i["where_answers"], "--pickle", P,
+                                         "--summaries", *S, "--output-dir", wh / "sample",
+                                         *(["--frame", i["where_frame"]] if "where_frame" in i else [])]),
         ("robustness", "timing_robustness", ["timing_robustness.py", "--output-dir", o / "timing_robustness",
                                              "--rules", rules, "--segment-fps", c / "segment_fps.csv"]),
+        ("values", "reported_values", ["reported_values.py", "--output-root", o, "--inputs", o / "inputs_used.json"]),
     ]
 
 
 NOT_MADE = [
     ("institutions models", "reads docs/jaywalking_rates.csv and docs/streets_or_culture_countries.csv from fixed "
-     "paths"),
-    ("plot_country_crossings (per-country bar charts of the README)", "one command per country group, from run "
-     "folders"),
-    ("README numbers", "by hand from the regenerated docs tables"),
-    ("docs/audit_models_gemma.json", "audit_analysis.py on docs/audit_windows_both.csv with the second model's "
-     "answers, into its own folder; its audit_models.json is the file"),
+     "paths; not among the reported results"),
 ]
+
+
+def absolute(value: str) -> str:
+    path = Path(value).expanduser()
+    return str(path if path.is_absolute() else ROOT / path)
+
+
+def read_inputs(path: Path) -> dict:
+    """The inputs with absolute paths; keys that the file leaves out come from configs/analysis_inputs.json."""
+    given = {**json.loads(INPUTS.read_text(encoding="utf-8")), **json.loads(path.read_text(encoding="utf-8"))}
+    return {k: {n: absolute(f) for n, f in v.items()} if isinstance(v, dict) else absolute(v)
+            for k, v in given.items() if not k.startswith("_")}
 
 
 def main() -> None:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("--output-root", type=Path, required=True)
-    p.add_argument("--inputs", type=Path, required=True)
+    p.add_argument("--output-root", type=Path, default=ROOT / "work" / f"results_{time.strftime('%Y-%m-%d')}",
+                   help="output folder (default: work/results_<date>)")
+    p.add_argument("--inputs", type=Path, default=INPUTS)
     p.add_argument("--rules", type=Path, help="rules file to put in force (default: the flag of the config)")
     p.add_argument("--steps", nargs="+", default=list(STEPS), choices=STEPS)
     p.add_argument("--first", type=int, default=0, help="stop after this many commands (0: all)")
@@ -184,11 +256,14 @@ def main() -> None:
     args = p.parse_args()
     o = args.output_root.resolve()
     (o / "logs").mkdir(parents=True, exist_ok=True)
-    i = {}
-    for k, v in json.loads(args.inputs.read_text(encoding="utf-8")).items():
-        if not k.startswith("_"):
-            path = Path(v).expanduser()
-            i[k] = str(path if path.is_absolute() else ROOT / path)
+    i = read_inputs(args.inputs)
+    (o / "inputs_used.json").write_text(json.dumps(i, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
+
+    def say(text: str) -> None:
+        print(text, flush=True)
+        with (o / "run.log").open("a", encoding="utf-8") as h:
+            h.write(text + "\n")
+
     env = dict(os.environ)
     rules = args.rules.resolve() if args.rules else (ROOT / "configs" / "final_rules.json")
     if args.rules:
@@ -218,7 +293,12 @@ def main() -> None:
             code = subprocess.run(cmd, cwd=ROOT, env=env, stdout=h, stderr=subprocess.STDOUT).returncode
         rows.append({"n": n, "step": step, "name": name, "started": stamp, "exit": code,
                      "seconds": round(time.time() - t0, 1), "log": str(log.relative_to(o))})
-        print(f"{stamp} {n:02d} {step}/{name}: exit {code}, {rows[-1]['seconds']} s", flush=True)
+        say(f"{stamp} {n:02d} {step}/{name}: exit {code}, {rows[-1]['seconds']} s")
+        if name == "audit_analysis_same_windows_gemma" and not code:  # the name under which the README links it
+            shutil.copy2(o / "docs_same_windows" / "gemma" / "audit_models.json",
+                         o / "docs" / "audit_models_gemma.json")
+        if step == "values":  # every figure, table and value goes to the main log
+            say(log.read_text(encoding="utf-8").split("\n\n", 1)[1])
         with status_path.open("w", newline="", encoding="utf-8") as h:
             w = csv.DictWriter(h, fieldnames=list(rows[0]))
             w.writeheader()
@@ -228,7 +308,7 @@ def main() -> None:
         w.writerow(["result", "why not made here"])
         w.writerows(NOT_MADE)
     failed = [r["name"] for r in rows if r["exit"]]
-    print(f"done: {len(rows)} commands, {len(failed)} failed: {failed}", flush=True)
+    say(f"done: {len(rows)} commands, {len(failed)} failed: {failed}")
     sys.exit(1 if failed else 0)
 
 

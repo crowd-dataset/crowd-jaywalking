@@ -17,7 +17,7 @@ jointly with NUTS (numpyro, four chains):
   model (the multilevel form of the negative binomial: v_l takes the extra-Poisson variation).
 
 bB (between countries) and bW (within country, between localities) are reported as odds (rate) ratios per 10
-points of pi: exp(0.1 b). Predictors: share without a facility (`none`, the manuscript's) and share with demand and
+points of pi: exp(0.1 b). Predictors: share without a facility (`none`, the main one) and share with demand and
 no facility (`needs`). Both audit models (Qwen3.8-27B, Gemma 4 31B).
 
 Variance split on the link scale: the null model (outcome only, no provision) gives the country and locality
@@ -108,8 +108,11 @@ def build(segments: pd.DataFrame, windows: pd.DataFrame, predictor: str, audited
 # ---------------------------------------------------------------- models
 
 def model(d: dict, outcome: str = "binomial", provision: bool = True, prior: str = "default",
-          fixed: dict | None = None) -> None:
-    """outcome "none" fits the audit part alone; fixed = {"pi_c", "pi_l"} replaces the audit part (two-stage)."""
+          fixed: dict | None = None, rates: dict | None = None) -> None:
+    """outcome "none" fits the audit part alone; fixed = {"pi_c", "pi_l"} replaces the audit part (two-stage).
+    rates = {"se", "sp"} (scalars or one value per audited segment): the audit model's sensitivity and specificity
+    for "no facility"; the windows' binomial then has p = Se s + (1 - Sp) (1 - s) with s the true share. Without
+    rates, or with Se = Sp = 1, the audit part is the one above, unchanged."""
     p = PRIORS[prior]
     nc, nl = d["n_countries"], d["n_localities"]
     cc = d["loc_country"]
@@ -134,7 +137,12 @@ def model(d: dict, outcome: str = "binomial", provision: bool = True, prior: str
         country_level = m0 + sa * za
         loc_level = country_level[cc] + se * ze
         sl = d["seg_loc"]
-        numpyro.sample("audit", dist.Binomial(d["seg_n"], logits=loc_level[sl] + sg * zg), obs=d["seg_k"])
+        if misclassified(rates):
+            true = jax.nn.sigmoid(loc_level[sl] + sg * zg)
+            seen = rates["se"] * true + (1 - rates["sp"]) * (1 - true)
+            numpyro.sample("audit", dist.Binomial(d["seg_n"], probs=seen), obs=d["seg_k"])
+        else:
+            numpyro.sample("audit", dist.Binomial(d["seg_n"], logits=loc_level[sl] + sg * zg), obs=d["seg_k"])
         scale = jnp.sqrt(1 + C2 * sg ** 2)
         pi_c = jax.nn.sigmoid(country_level / scale)
         pi_l = jax.nn.sigmoid(loc_level / scale)
@@ -147,6 +155,11 @@ def model(d: dict, outcome: str = "binomial", provision: bool = True, prior: str
         numpyro.sample("y", dist.Binomial(d["n"], logits=eta), obs=d["y"])
     else:
         numpyro.sample("y", dist.Poisson(jnp.exp(eta + d["log_hours"])), obs=d["y"])
+
+
+def misclassified(rates: dict | None) -> bool:
+    """True when rates are given and Se or Sp differs from 1 somewhere."""
+    return rates is not None and bool(np.any(np.asarray(rates["se"]) != 1) or np.any(np.asarray(rates["sp"]) != 1))
 
 
 def fit(d: dict, seed: int, warmup: int, draws: int, **kwargs):
@@ -326,7 +339,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--windows", type=Path, default=Path("results/audit_windows.csv"))
     parser.add_argument("--summaries", nargs="+", type=Path,
-                        default=sorted(Path("paper_data/stats").glob("summary_*.json")))
+                        default=sorted(Path("run_summaries").glob("summary_*.json")))
     parser.add_argument("--output-dir", type=Path, default=Path("work/localities"))
     parser.add_argument("--warmup", type=int, default=1000)
     parser.add_argument("--draws", type=int, default=1000)

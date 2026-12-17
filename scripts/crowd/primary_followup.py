@@ -343,7 +343,7 @@ def main() -> None:
     parser.add_argument("--measures", default=str(res / "country_measures/country_measures.csv"))
     parser.add_argument("--windows", type=Path, default=Path("results/audit_windows.csv"))
     parser.add_argument("--summaries", nargs="+", type=Path,
-                        default=sorted(Path("paper_data/stats").glob("summary_*.json")))
+                        default=sorted(Path("run_summaries").glob("summary_*.json")))
     parser.add_argument("--output-dir", type=Path, required=True)
     parser.add_argument("--parts", nargs="+", default=["label_forms", "probabilistic", "within_rc",
                                                        "norms_bounds", "split_videos"])

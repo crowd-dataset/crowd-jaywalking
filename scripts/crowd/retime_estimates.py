@@ -355,7 +355,7 @@ def main() -> None:
     p.add_argument("--align", type=Path, default=R21 / "align_full/align_segments.csv")
     p.add_argument("--segments", type=Path, default=RES / "box_lead_v2/all_segments.csv")
     p.add_argument("--boxlead", type=Path, default=RES / "box_lead_v2")
-    p.add_argument("--stats", type=Path, default=ROOT / "paper_data/stats")
+    p.add_argument("--stats", type=Path, default=ROOT / "run_summaries")
     p.add_argument("--windows", type=Path, default=ROOT / "results/audit_windows.csv")
     p.add_argument("--not-judged", type=Path, default=R21 / "estimates/not_judged_again.csv",
                    help="candidates of corrected segments that stage 2 could not judge again, with the reason")

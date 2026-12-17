@@ -1,10 +1,10 @@
-"""EXPLORATORY sensitivity analysis: the paper's country-level results with crossings not on a road taken out.
+"""EXPLORATORY sensitivity analysis: the main country-level results with crossings not on a road taken out.
 
 A model-coded sample of unmarked crossings (scripts/crowd/where_sample.py, spike/where_prompt.py; MODEL-CODED, NOT
 HAND-CHECKED) gives, per country, the share f_c of sampled crossings that the coding model says are not on a road (a
 car park, yard, square). Each country's unmarked count U_c is multiplied by 1 - f_c; a country without a coded
 crossing keeps its count; marked crossings M_c are not coded and stay as they are (so the correction is one-sided).
-Then the paper's own estimators (scripts/crowd/primary_analysis.py, imported, not copied) are applied unchanged:
+Then the main estimators (scripts/crowd/primary_analysis.py, imported, not copied) are applied unchanged:
 - composition slope: quasi-binomial regression of u = U / (U + M) on the Haldane logit of the audited share without
   a facility (qb_fit, slope_rows; logit s only, all countries; and with log GDP, urban share, road deaths);
 - percentage points of u per 10 points of s (wls_fit, pp_row; the same two specifications);
@@ -15,8 +15,8 @@ as the sensitivity, from the second (Gemma).
 
 Uncertainty: the sampling error of f_c is carried by a bootstrap over the sampled crossings (within each country,
 the country's coded crossings drawn with replacement; DRAWS draws, PCG64 seed SEED); the estimate is recomputed in
-each draw. The reported "combined" interval adds the bootstrap variance to the paper's own interval on the
-estimator's scale (log psi; beta; points): half-width sqrt(h_paper^2 + (1.96 sd_boot)^2).
+each draw. The reported "combined" interval adds the bootstrap variance to the estimator's own interval on the
+estimator's scale (log psi; beta; points): half-width sqrt(h_estimator^2 + (1.96 sd_boot)^2).
 
 Not corrected: the comparison between localities within a country (the sample has a few crossings per locality);
 marked crossings (not coded); the variance of log psi from the segment bootstrap, which is kept for the scaled
@@ -68,7 +68,7 @@ def corrected(t: pd.DataFrame, f: dict[str, float]) -> pd.DataFrame:
 
 
 def estimates(t: pd.DataFrame) -> dict[str, tuple[float, float, float]]:
-    """The paper's estimators on one country table: name -> (estimate, low, high)."""
+    """The main estimators on one country table: name -> (estimate, low, high)."""
     out = {}
     specs = country_specs(t)
     for spec in SPECS:
@@ -128,7 +128,8 @@ def run(tables: dict[str, pd.DataFrame], rows_by_coder: dict[str, pd.DataFrame],
                 out.append({"audit_model": audit, "f_from": CODERS[coder], "estimate_of": name.replace(
                     " (log scale)", ""), "countries": len(t), "countries_corrected": int(t.country.isin(f).sum()),
                     "uncorrected": scale(b_est), "uncorrected_low": scale(b_low), "uncorrected_high": scale(b_high),
-                    "corrected": scale(est), "corrected_low_paper": scale(low), "corrected_high_paper": scale(high),
+                    "corrected": scale(est), "corrected_low_estimator": scale(low),
+                    "corrected_high_estimator": scale(high),
                     "corrected_low_combined": scale(c_low), "corrected_high_combined": scale(c_high),
                     "bootstrap_sd": sd, "draws": draws, "label": LABEL})
     return out

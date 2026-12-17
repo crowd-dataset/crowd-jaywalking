@@ -17,7 +17,7 @@ mean then has no finite upper end). Extra columns and the file <output>_directio
 crossers below that of crossers at a marking in every allocation; whether the countries with at least MIN_COMPARED
 unmarked crossers can change) are written only then; with the rules off the output is as before.
 
-    uv run --with numpy python scripts/crowd/movement_bounds.py paper_data/stats/summary_*.json \
+    uv run --with numpy python scripts/crowd/movement_bounds.py run_summaries/summary_*.json \
         --output movement_bounds.csv
 """
 
@@ -159,7 +159,7 @@ def main() -> None:
     parser.add_argument("summaries", nargs="+", type=Path)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--full-precision-dir", type=Path,
-                        help="also write the tables the manuscript reads, unrounded, into this "
+                        help="also write the tables unrounded, into this "
                              "folder (the results root's full_precision/, not copied into docs/)")
     args = parser.parse_args()
     data = merge(sorted(args.summaries))  # the movement histograms are those of the summaries, unchanged

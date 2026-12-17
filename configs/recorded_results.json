@@ -1,0 +1,195 @@
+{
+ "_about": "Reported values that no script of this repository can make again and for which no result file was found. Each group says where the value was written down (_source) and why it cannot be recomputed (_why). Read by scripts/crowd/reported_values.py as stored results; the log names this file for each. Nothing here is an outcome of the hand check. Before a value is added here, look for a result file: it goes into configs/reported_values.csv with that file as its source.",
+ "hand_check_process": {
+  "_source": "description of the hand check written when the clips were prepared, 7 to 10 December 2026",
+  "crossings_without_clip_at_start": {
+   "value": 46,
+   "what": "crossings shown as still pictures at the start"
+  },
+  "windows_without_clip_at_start": {
+   "value": 31,
+   "what": "audit windows shown as still pictures at the start"
+  },
+  "answers_again_no_video": {
+   "value": 16,
+   "what": "answers to be given again: the item had had no video"
+  },
+  "answers_again_no_box": {
+   "value": 22,
+   "what": "answers to be given again: the clip had no box"
+  },
+  "answers_again_box_on_few_frames": {
+   "value": 11,
+   "what": "answers to be given again: the box on fewer than half of the frames"
+  },
+  "answers_again_box_displaced": {
+   "value": 3,
+   "what": "answers to be given again: the box displaced from the person"
+  },
+  "answers_kept_box_on_most_frames": {
+   "value": 22,
+   "what": "answers kept: the box on more than half of the frames"
+  },
+  "answers_kept_box_already_right": {
+   "value": 3,
+   "what": "answers kept: the earlier clip already showed the box on the person's frames"
+  },
+  "_why": "steps of preparing the form, done by hand; no table was kept"
+ },
+ "frame_drift_inspection": {
+  "_source": "research notes of 8 December 2026",
+  "crossings_inspected": {
+   "value": 15,
+   "what": "crossings inspected"
+  },
+  "displaced": {
+   "value": 3,
+   "what": "of these, the box displaced from the person"
+  },
+  "_why": "read by eye from pictures; the reading was not saved as a table"
+ },
+ "jaad_claims": {
+  "_source": "README, Results; the 29 in the earlier code of evaluation_funnel.png (commit 28b09d2)",
+  "_why": "the claim JAAD contradicts was judged by hand; the list of claims the road_crossing decision still proposes was not kept (only its summary and the claims of the full pipeline were); the 29 needs the matching with the JAAD annotations, which are not among the inputs",
+  "accepted_by_hand": {
+   "value": 1,
+   "what": "claims JAAD does not confirm that the review accepted (video_0092)"
+  },
+  "still_proposed_by_road_crossing": {
+   "value": 14,
+   "what": "correct claims that the road_crossing decision still proposes"
+  },
+  "eligible_confirmed_as_crossing": {
+   "value": 29,
+   "what": "eligible crossers that the crossing check confirmed (third bar of evaluation_funnel.png)"
+  }
+ },
+ "poland_first_verdicts": {
+  "_source": "message of commit 796bad5 (2026-11-25) and the README",
+  "claims": {
+   "value": 43,
+   "what": "claims in which POL-T1 was answered YES at first"
+  },
+  "no_crossing_written": {
+   "value": 35,
+   "what": "of these, with no crossing present in the model's own words"
+  },
+  "_why": "the verdicts were made again with the added condition and replaced the first ones"
+ },
+ "crowd_mapping": {
+  "_source": "README; the vehicle counts since commit cf4a29f (2026-10-04)",
+  "car_segments": {
+   "value": 83549,
+   "what": "segments filmed from a car"
+  },
+  "segments": {
+   "value": 90078,
+   "what": "segments"
+  },
+  "dutch_car_segments": {
+   "value": 962,
+   "what": "Dutch segments filmed from a car"
+  },
+  "dutch_segments": {
+   "value": 1682,
+   "what": "Dutch segments"
+  },
+  "dutch_car_hours": {
+   "value": 227,
+   "what": "Dutch hours filmed from a car"
+  },
+  "dutch_hours": {
+   "value": 548,
+   "what": "Dutch hours"
+  },
+  "dutch_bicycle_share_pct": {
+   "value": 40,
+   "what": "Dutch footage filmed from a bicycle, %"
+  },
+  "north_korea_hours": {
+   "value": 2.4,
+   "what": "hours of North Korea"
+  },
+  "bangladesh_car_daytime_hours": {
+   "value": 96,
+   "what": "daytime car hours of Bangladesh, about"
+  },
+  "rule_set_share_of_hours_pct": {
+   "value": 87.6,
+   "what": "hours of the list in countries with a rule set, %"
+  },
+  "_why": "counted on the footage list (mapping.csv) of October and November 2026; that version is not in this repository and the list has grown since, so the list of today gives other counts"
+ },
+ "earlier_designs": {
+  "_source": "README, Earlier designs",
+  "classifier_gate_context": {
+   "precision_low_pct": {
+    "value": 86,
+    "what": "claims correct, about, lower end, %"
+   },
+   "precision_high_pct": {
+    "value": 93,
+    "what": "claims correct, about, upper end, %"
+   },
+   "recall_pct": {
+    "value": 50,
+    "what": "eligible crossers found, about, %"
+   }
+  },
+  "tracking_only_strict": {
+   "correct": {
+    "value": 31,
+    "what": "claims correct"
+   },
+   "claims": {
+    "value": 32,
+    "what": "claims"
+   },
+   "correct_test": {
+    "value": 14,
+    "what": "claims correct, test split"
+   },
+   "claims_test": {
+    "value": 15,
+    "what": "claims, test split"
+   },
+   "recall_pct": {
+    "value": 28,
+    "what": "eligible crossers found, %"
+   }
+  },
+  "tracking_only_strict_yolo11x": {
+   "correct": {
+    "value": 32,
+    "what": "claims correct after review"
+   },
+   "claims": {
+    "value": 34,
+    "what": "claims"
+   },
+   "recall_pct": {
+    "value": 28,
+    "what": "eligible crossers found, %"
+   }
+  },
+  "crossing_check_v1_with_veto": {
+   "correct": {
+    "value": 9,
+    "what": "claims correct"
+   },
+   "claims": {
+    "value": 9,
+    "what": "claims"
+   },
+   "recall_pct": {
+    "value": 8,
+    "what": "eligible crossers found, %"
+   },
+   "vetoed": {
+    "value": 11,
+    "what": "correct claims the veto blocked"
+   }
+  },
+  "_why": "runs of replaced designs whose claims were not kept (the fourth row: the first version of the check with a veto)"
+ }
+}

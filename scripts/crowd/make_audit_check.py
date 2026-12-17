@@ -132,11 +132,11 @@ def page(arguments: argparse.Namespace) -> None:
 
 
 def score(arguments: argparse.Namespace) -> None:
-    with arguments.sample.open(encoding="utf-8", newline="") as handle:
+    with arguments.sample.open(encoding="utf-8-sig", newline="") as handle:
         vlm = {r["window_id"]: r for r in csv.DictReader(handle)}
     raters = {}
     for path in arguments.ratings:
-        with path.open(encoding="utf-8", newline="") as handle:
+        with path.open(encoding="utf-8-sig", newline="") as handle:
             rows = [r for r in csv.DictReader(handle) if r["crossing_facility"]]
         # one file per rater (the offline page) or the review form's export with all reviewers in one file
         for name in dict.fromkeys(r["rater"] for r in rows):

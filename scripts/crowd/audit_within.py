@@ -13,13 +13,13 @@ Stage 2 calls a crossing at a marked crossing compliant, so the marked count fal
 by construction; the unmarked count is the test.
 
 The crossings are those of the run each summary counted (scripts/crowd/counted_runs.py, with the rebuilt rows of
-per_person_supplement.csv next to the pickle when it is there): a segment run more than once contributes one run.
+per_person_missing_rows.csv next to the pickle when it is there): a segment run more than once contributes one run.
 Windows of a segment whose counted run is not available are left out of the crossing models and counted in the
 output; they are never taken as windows without crossings.
 
     uv run --no-project -p 3.12 --with 'pandas>=3' --with statsmodels python scripts/crowd/audit_within.py \
         results/audit_windows.csv <answers folder> ~/crowd-jaywalking-results/results_all.pkl \
-        --summaries paper_data/stats/summary_*.json --output docs/audit_within.json
+        --summaries run_summaries/summary_*.json --output docs/audit_within.json
 """
 
 from __future__ import annotations
@@ -33,7 +33,7 @@ import pandas as pd
 import statsmodels.api as sm
 import statsmodels.formula.api as smf
 
-from counted_runs import SUPPLEMENT, counted_people, counted_runs, load_summaries, with_supplement
+from counted_runs import MISSING_ROWS, counted_people, counted_runs, load_summaries, with_missing_rows
 from exclusions import drop_excluded, load_results
 
 
@@ -51,8 +51,8 @@ def main() -> None:
     parser.add_argument("answers", type=Path)
     parser.add_argument("results", type=Path, help="results_all.pkl (per_person and details of every run)")
     parser.add_argument("--summaries", type=Path, nargs="+",
-                        default=sorted(Path("paper_data/stats").glob("summary_*.json")))
-    parser.add_argument("--supplement", type=Path, default=SUPPLEMENT,
+                        default=sorted(Path("run_summaries").glob("summary_*.json")))
+    parser.add_argument("--missing-rows", type=Path, default=MISSING_ROWS,
                         help="rebuilt per-person rows of counted runs missing from the table ('' for none)")
     parser.add_argument("--margins", type=int, nargs="+", default=[0, 5, 15, 30])
     parser.add_argument("--output", type=Path, required=True)
@@ -80,15 +80,15 @@ def main() -> None:
     results = load_results(arguments.results)
     fps = {key[2]: detail["fps"] for key, detail in results["details"].items()}
     segments, runs_of = load_summaries(arguments.summaries)
-    table = with_supplement(results["per_person"], arguments.supplement if str(arguments.supplement) else None)
+    table = with_missing_rows(results["per_person"], arguments.missing_rows if str(arguments.missing_rows) else None)
     audited = {k: segments[k] for k in windows.video_key.unique() if k in segments}
     status = counted_runs(table, audited, runs_of)
     people = counted_people(table, audited, status)
     available = {k for k, c in status.items() if c.status in ("in_table", "zero")}
     left_out = windows[~windows.video_key.isin(available)]
     report["crossings_from"] = ("the run each summary counted (scripts/crowd/counted_runs.py"
-                                + (f", with {Path(arguments.supplement).name}" if str(arguments.supplement)
-                                   and Path(arguments.supplement).is_file() else "") + ")")
+                                + (f", with {Path(arguments.missing_rows).name}" if str(arguments.missing_rows)
+                                   and Path(arguments.missing_rows).is_file() else "") + ")")
     report["segments_by_status"] = {s: sum(c.status == s for c in status.values())
                                     for s in ("in_table", "zero", "missing")}
     report["segments_left_out"] = int(left_out.video_key.nunique())

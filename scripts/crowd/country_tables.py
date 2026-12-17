@@ -222,7 +222,7 @@ def main() -> None:
     parser.add_argument("summaries", nargs="+", type=Path, help="JSONs written by summarise_runs.py")
     parser.add_argument("--output-dir", type=Path, default=Path("docs"))
     parser.add_argument("--full-precision-dir", type=Path,
-                        help="also write the tables the manuscript reads, unrounded, into this "
+                        help="also write the tables unrounded, into this "
                              "folder (the results root's full_precision/, not copied into docs/)")
     arguments = parser.parse_args()
     data = merge(sorted(arguments.summaries))

@@ -106,7 +106,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--output-dir", type=Path, required=True)
     parser.add_argument("--deleted", type=Path, default=RES / "bbox_change/deleted_segments.csv")
-    parser.add_argument("--stats", type=Path, default=Path("paper_data/stats"))
+    parser.add_argument("--stats", type=Path, default=Path("run_summaries"))
     parser.add_argument("--windows", type=Path, default=Path("results/audit_windows.csv"))
     args = parser.parse_args()
     out = args.output_dir

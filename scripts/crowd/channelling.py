@@ -4,7 +4,7 @@ The unmarked share of crossings u is compared with the audited share of random w
 s. If people crossed at random moments of the footage, u would equal s; channelling to facilities makes u < s.
 psi = odds(crossing at a facility) / odds(facility in view) = [(1 - u) / u] / [(1 - s) / s], Haldane-corrected
 (0.5 added to the four counts: crossings at a marking c, unmarked crossings j, audit windows with a facility,
-windows without). Counts c and j are stage 2's labels per counted segment (paper_data/stats/summary_*.json); the
+windows without). Counts c and j are stage 2's labels per counted segment (run_summaries/summary_*.json); the
 audit is the 10-s windows of results/audit_windows.csv, answered by each audit model.
 
   A1 per country (and per city, A5) u, s, psi with 4,000 bootstrap resamples of segments (seed 0), and the same
@@ -645,7 +645,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--windows", type=Path, default=Path("results/audit_windows.csv"))
     parser.add_argument("--summaries", nargs="+", type=Path,
-                        default=sorted(Path("paper_data/stats").glob("summary_*.json")))
+                        default=sorted(Path("run_summaries").glob("summary_*.json")))
     parser.add_argument("--pickle", type=Path, default=HOME / "results_all.pkl")
     parser.add_argument("--release", type=Path, default=HOME / "release_4tu")
     parser.add_argument("--output-dir", type=Path, default=Path("work/countries"))

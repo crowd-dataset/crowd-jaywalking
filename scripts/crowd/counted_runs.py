@@ -2,9 +2,9 @@
 
 The per-person table (``results_all.pkl`` per_person, one row per tracked person and run) holds every run of a
 segment that was run more than once, and lacks the rows of a few runs whose per_person_results.csv was written before
-the run finished (their rows are rebuilt from the runs' details into a supplementary file next to the pickle, see
-scripts/crowd/per_person_supplement.py). The paper's counts come from the run summaries
-(paper_data/stats/summary_*.json, the first summary that has a segment); each summary names its machine (file name)
+the run finished (their rows are rebuilt from the runs' details into a second file next to the pickle, see
+scripts/crowd/rebuild_missing_rows.py). The reported counts come from the run summaries
+(run_summaries/summary_*.json, the first summary that has a segment); each summary names its machine (file name)
 and its runs (``failed_by_run``). Per segment:
 
   in_table   the summary's own run (machine and run named by the summary) when it is in the table and its counts of
@@ -35,7 +35,7 @@ import pandas as pd
 
 from exclusions import load_summary
 
-SUPPLEMENT = Path.home() / "crowd-jaywalking-results" / "per_person_supplement.csv"
+MISSING_ROWS = Path.home() / "crowd-jaywalking-results" / "per_person_missing_rows.csv"
 JUDGED = ("JAYWALKING", "COMPLIANT")
 
 
@@ -47,12 +47,12 @@ class Counted:
     fallback: tuple[str, str] | None = None  # zero or missing: the last run of the table that has the segment
 
 
-def with_supplement(per_person: pd.DataFrame, supplement: Path | None = SUPPLEMENT) -> pd.DataFrame:
+def with_missing_rows(per_person: pd.DataFrame, missing_rows: Path | None = MISSING_ROWS) -> pd.DataFrame:
     """The per-person table plus the rebuilt rows of runs whose table was written before they finished (only rows of
     (video_key, machine, run) not already in the table)."""
-    if supplement is None or not Path(supplement).is_file():
+    if missing_rows is None or not Path(missing_rows).is_file():
         return per_person
-    extra = pd.read_csv(supplement, low_memory=False)
+    extra = pd.read_csv(missing_rows, low_memory=False)
     have = set(zip(per_person.video_key, per_person.machine, per_person.run))
     extra = extra[[(k, m, r) not in have for k, m, r in zip(extra.video_key, extra.machine, extra.run)]]
     return pd.concat([per_person, extra], ignore_index=True) if len(extra) else per_person

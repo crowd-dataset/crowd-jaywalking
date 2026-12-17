@@ -179,7 +179,7 @@ def main():
     here = Path("work/bbox_change")
     parser.add_argument("--changed", type=Path, default=here / "changed_bbox_2026-12-08.csv")
     parser.add_argument("--intersect", type=Path, default=here / "intersect_segments.csv")
-    parser.add_argument("--stats", type=Path, default=Path("paper_data/stats"))
+    parser.add_argument("--stats", type=Path, default=Path("run_summaries"))
     parser.add_argument("--windows", type=Path, default=HOME / "audit/audit_windows.csv")
     args = parser.parse_args()
     out = args.output_dir

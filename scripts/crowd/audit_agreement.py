@@ -43,7 +43,7 @@ def main() -> None:
     parser.add_argument("--windows-out", type=Path, help="where to write the windows both answered "
                                                          "(default: <output-dir>/audit_windows_both.csv)")
     parser.add_argument("--full-precision-dir", type=Path,
-                        help="also write the tables the manuscript reads, unrounded, into this "
+                        help="also write the tables unrounded, into this "
                              "folder (the results root's full_precision/, not copied into docs/)")
     args = parser.parse_args()
     windows = read_windows(args.windows)

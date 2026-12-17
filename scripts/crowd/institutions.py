@@ -20,7 +20,7 @@ assemble  Builds one row per country of the 67 from the raw downloads in --raw (
                      WHO Global status report on road safety 2023 indicators: registered vehicles per 1,000
                      people (log) and the share of powered two- and three-wheelers among them
 models    Each measure, standardised (mean 0, SD 1 over the countries of the base sample that have it), alone and
-          added to the manuscript's country model: negative binomial of the unmarked count with log hours as
+          added to the main country model: negative binomial of the unmarked count with log hours as
           exposure, audited share without a facility, log GDP per capita, urban share and road deaths. Reported per
           SD as a rate ratio with 90% and 95% intervals; equivalent to no effect when the 90% interval lies inside
           0.8 to 1.25. The same with the channelling index as the outcome (simple form from the docs tables):
@@ -65,7 +65,7 @@ HOFSTEDE_NAMES = {"Bosnia and Herzegovina": "Bosnia", "Czechia": "Czech Rep", "U
                   "South Korea": "Korea South", "United States": "U.S.A.", "Türkiye": "Turkey"}
 GS_NAMES = {"UK": "United Kingdom", "Czech Republic": "Czechia", "Turkey": "Türkiye", "Vietnam": "Vietnam"}
 MEASURES = {  # name: (label, group)
-    "trust_pct": ("Trust (WVS, manuscript)", "norms"),
+    "trust_pct": ("Trust (WVS, main model)", "norms"),
     "wgi_rule_of_law": ("Rule of law (WGI)", "institutions"),
     "wgi_control_of_corruption": ("Control of corruption (WGI)", "institutions"),
     "wgi_government_effectiveness": ("Government effectiveness (WGI)", "institutions"),
@@ -273,7 +273,7 @@ SENSITIVITY = ("who_enforcement_mean", "who_enforcement_speed", "enforced", "wgi
 
 
 def base_check(data: pd.DataFrame) -> dict:
-    """The manuscript's country model on all countries with controls (reproduces docs/audit_models*.json)."""
+    """The main country model on all countries with controls (reproduces docs/audit_models*.json)."""
     import statsmodels.formula.api as smf
     d = data.dropna(subset=["log_gdp", "urban_pct", "traffic_mortality"])
     fit = smf.negativebinomial(f"unmarked ~ {CONTROLS}", d, exposure=d.hours).fit(disp=0, maxiter=2000)

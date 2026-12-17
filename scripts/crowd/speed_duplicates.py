@@ -16,7 +16,7 @@ Parts (outputs in --output-dir):
             (scan_videos.csv, scan_segments.csv, scan_summary.json); Gambia walking pace (gambia_pace.csv)
   pairs     crossings of one segment whose tracks overlap in time and that step on within 1 s: pairs and clusters
             (pairs_summary.json, clusters.csv)
-  whatif    the paper's estimators unchanged on reduced or re-counted summaries: without the reported videos,
+  whatif    the main estimators unchanged on reduced or re-counted summaries: without the reported videos,
             without every counted video of their channels, without segments overlapping a confirmed stretch, and
             one crossing per cluster of E (two variants where the classes differ) (whatif/, sensitivity_table.csv)
 
@@ -92,7 +92,7 @@ def clusters_of(rows: list[tuple[int, float, float, float]], gap: float) -> list
 
 def load_base(args):
     import pandas as pd
-    from counted_runs import counted_people, counted_runs, load_summaries, with_supplement
+    from counted_runs import counted_people, counted_runs, load_summaries, with_missing_rows
     counted, runs_of = load_summaries(sorted(args.stats.glob("summary_*.json")))
     seg = pd.DataFrame(counted.values())
     parts = seg.video_key.str.extract(KEY)
@@ -100,7 +100,7 @@ def load_base(args):
     seg["video_id"] = seg.key_id.map(true_id)
     fps = pd.read_csv(RES / "countries/segment_fps.csv")
     seg["fps"] = seg.video_key.map(dict(zip(fps.video_key, fps.fps)))
-    people = with_supplement(pd.read_pickle(args.pickle)["per_person"])
+    people = with_missing_rows(pd.read_pickle(args.pickle)["per_person"])
     people = counted_people(people, counted, counted_runs(people, counted, runs_of))
     people = people[people.predicted_crossing == True].copy()  # noqa: E712  stage-1 candidates
     people["fps"] = people.video_key.map(dict(zip(seg.video_key, seg.fps)))
@@ -502,7 +502,7 @@ def main() -> None:
     parser.add_argument("--variants", nargs="+", default=list(VARIANTS))
     parser.add_argument("--reports", type=Path, default=ROOT / "configs/playback_speed_reports.csv")
     parser.add_argument("--mapping", type=Path, default=ROOT / "mapping.csv")
-    parser.add_argument("--stats", type=Path, default=ROOT / "paper_data/stats")
+    parser.add_argument("--stats", type=Path, default=ROOT / "run_summaries")
     parser.add_argument("--pickle", type=Path, default=HOME / "results_all.pkl")
     parser.add_argument("--windows", type=Path, default=ROOT / "results/audit_windows.csv")
     args = parser.parse_args()

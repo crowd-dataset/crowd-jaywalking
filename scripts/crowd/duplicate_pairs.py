@@ -88,7 +88,7 @@ def build_list(args) -> None:
     from speed_duplicates import HOME, load_base
 
     class A:
-        stats = Path("paper_data/stats")
+        stats = Path("run_summaries")
         pickle = HOME / "results_all.pkl"
     seg, people = load_base(A)
     judged = people[people.cls.isin(["unmarked", "at a marking"])].copy()

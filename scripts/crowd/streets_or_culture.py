@@ -18,7 +18,7 @@ share of judged crossings that were unmarked; reported as rate (odds) ratios wit
 
     uv run --with pandas --with statsmodels python scripts/crowd/streets_or_culture.py \
         --countries docs/audit_by_country.csv --trust docs/trust_by_country.csv \
-        --rules configs/jaywalking_rules.json --mapping mapping.csv --summaries paper_data/stats/summary_*.json \\
+        --rules configs/jaywalking_rules.json --mapping mapping.csv --summaries run_summaries/summary_*.json \\
         --output docs/streets_or_culture.json
 """
 
@@ -89,7 +89,7 @@ def main() -> None:
     parser.add_argument("--trust", type=Path, default=Path("docs/trust_by_country.csv"))
     parser.add_argument("--rules", type=Path, default=Path("configs/jaywalking_rules.json"))
     parser.add_argument("--mapping", type=Path, default=Path("mapping.csv"))
-    parser.add_argument("--summaries", nargs="+", type=Path, required=True, help="paper_data/stats/summary_*.json")
+    parser.add_argument("--summaries", nargs="+", type=Path, required=True, help="run_summaries/summary_*.json")
     parser.add_argument("--output", type=Path, default=Path("docs/streets_or_culture.json"))
     parser.add_argument("--residuals", type=Path, default=Path("docs/streets_or_culture_countries.csv"))
     arguments = parser.parse_args()

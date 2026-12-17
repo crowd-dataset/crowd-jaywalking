@@ -6,13 +6,13 @@ the table for them. This script finds the segments whose counted run is not in t
 scripts/crowd/counted_runs.py, and zero segments with stage 1 crossings and no row of any run),
 takes the details of a run of that segment whose person decisions give the summary's counts, rebuilds the rows
 exactly as the pipeline writes per_person_results.csv (CrowdAnalysisRunner._rebuild_tables), adds machine, run and
-the location columns of the table, and writes them to a supplementary file next to the pickle. results_all.pkl is
+the location columns of the table, and writes them to a second file next to the pickle. results_all.pkl is
 not changed.
 
     uv run --no-project -p 3.12 --with 'pandas>=3' --with joblib --with numpy --with scikit-learn --with pyyaml \
-        --with opencv-python-headless python scripts/crowd/per_person_supplement.py \
-        ~/crowd-jaywalking-results/results_all.pkl paper_data/stats/summary_*.json \
-        --output ~/crowd-jaywalking-results/per_person_supplement.csv
+        --with opencv-python-headless python scripts/crowd/rebuild_missing_rows.py \
+        ~/crowd-jaywalking-results/results_all.pkl run_summaries/summary_*.json \
+        --output ~/crowd-jaywalking-results/per_person_missing_rows.csv
 """
 
 from __future__ import annotations

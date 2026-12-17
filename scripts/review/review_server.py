@@ -1,4 +1,4 @@
-"""Web form for the hand checks of the jaywalking paper, like the crowd-cycling review form (2026-12-04).
+"""Web form for the hand checks of the jaywalking analysis, like the crowd-cycling review form (2026-12-04).
 
 Two reviewers each answer, item by item, the checks that until now were offline pages with answers kept in the
 browser:

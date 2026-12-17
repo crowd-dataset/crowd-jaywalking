@@ -202,7 +202,7 @@ def sheet(segs: pd.DataFrame, out: Path) -> list:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--output-dir", type=Path, required=True)
-    parser.add_argument("--stats", type=Path, default=Path("paper_data/stats"))
+    parser.add_argument("--stats", type=Path, default=Path("run_summaries"))
     args = parser.parse_args()
     out = args.output_dir
     out.mkdir(parents=True, exist_ok=True)

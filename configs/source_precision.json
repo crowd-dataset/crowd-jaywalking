@@ -1,0 +1,383 @@
+{
+ "_about": "Precision of the result files that configs/reported_values.csv reads, taken from their writers. attribute: full (stored at full precision), rounded (the writer rounds: decimals or significant digits), exact (counts, ratios of counts, published figures, grid values); a file that is not listed is stored at full precision. full: the same table unrounded in the output folder (full_precision/...), read instead of the stored value. columns: regular expressions on the source column (or json path) that override the attribute. Counts (integers) are exact everywhere (pattern counts).",
+ "counts": "^(n|countries|segments|people|detected|marked|rejected|unmarked|windows|n_\\w+|\\w*_segments|excluded_\\w+|replicates|negative|crossings|windows_both|windows_answered|countries_with_min_localities)$|\\.(n|countries|negative|replicates|countries_with_min_localities|crossings|windows_both)$",
+ "files": {
+  "docs/jaywalking_rates.csv": {
+   "attribute": "rounded",
+   "decimals": {
+    "hours": 3,
+    "jaywalking_per_hour": 3,
+    "per_hour_low": 3,
+    "per_hour_high": 3,
+    "share_without_pct": 2,
+    "share_low_pct": 2,
+    "share_high_pct": 2,
+    "rejected_pct": 2
+   },
+   "full": "full_precision/docs/jaywalking_rates.csv",
+   "writer": "country_tables.py (.3f, .2f)"
+  },
+  "docs/crossing_movement.csv": {
+   "attribute": "rounded",
+   "decimals": 3,
+   "decimals_columns": {
+    "_pct$": 2
+   },
+   "full": "full_precision/docs/crossing_movement.csv",
+   "writer": "country_tables.py (.3f, .2f)"
+  },
+  "docs/movement_bounds.csv": {
+   "attribute": "rounded",
+   "decimals": 4,
+   "full": "full_precision/docs/movement_bounds.csv",
+   "writer": "movement_bounds.py (.4f)",
+   "columns": {
+    "^(people|removed_at_most|added_at_most|people_min|people_max|left_out_segments|stretches_cut|label_left_group|label_entered_group|excluded_crossings_at_most)$": "exact"
+   }
+  },
+  "docs/movement_bounds.json": {
+   "attribute": "rounded",
+   "decimals": 3,
+   "full": "full_precision/docs/movement_bounds.json",
+   "writer": "movement_bounds.py (round 3)"
+  },
+  "docs/pedestrian_deaths.json": {
+   "attribute": "rounded",
+   "decimals": 3,
+   "decimals_columns": {
+    "\\.p$": "3g"
+   },
+   "full": "full_precision/docs/pedestrian_deaths.json",
+   "writer": "pedestrian_deaths.py (round 3; P to 3 significant digits)"
+  },
+  "docs/audit_gemma_agreement.json": {
+   "attribute": "rounded",
+   "decimals": 3,
+   "full": "full_precision/docs/audit_gemma_agreement.json",
+   "writer": "audit_agreement.py (round 3)"
+  },
+  "docs/audit_models.json": {
+   "attribute": "full",
+   "writer": "audit_analysis.py (json floats)"
+  },
+  "docs/crossings_by_country_4bit.csv": {
+   "attribute": "rounded",
+   "decimals": {
+    "hours": 3,
+    "jaywalking_per_hour": 2
+   },
+   "writer": "country_tables.py of the 4-bit run (fixed; no unrounded copy)"
+  },
+  "where/analysis_all/tests.csv": {
+   "attribute": "rounded",
+   "decimals": 3,
+   "columns": {
+    "^p_": "full"
+   },
+   "full": "full_precision/where/analysis_all/tests.csv",
+   "writer": "where_analysis.py (round 3; P unrounded)"
+  },
+  "where/analysis_all/shares_by_income.csv": {
+   "attribute": "rounded",
+   "decimals": 4,
+   "full": "full_precision/where/analysis_all/shares_by_income.csv",
+   "writer": "where_analysis.py (round 4)"
+  },
+  "where/analysis_all/shares_by_income_second_coder.csv": {
+   "attribute": "rounded",
+   "decimals": 4,
+   "full": "full_precision/where/analysis_all/shares_by_income_second_coder.csv",
+   "writer": "where_analysis.shares_by_income via where_second_coder_shares.py (round 4)"
+  },
+  "where/analysis_all/sensitivity.csv": {
+   "attribute": "rounded",
+   "decimals": 3,
+   "columns": {
+    "^p_": "full"
+   },
+   "full": "full_precision/where/analysis_all/sensitivity.csv",
+   "writer": "where_analysis.py (round 3)"
+  },
+  "where/analysis_all/agreement.csv": {
+   "attribute": "rounded",
+   "decimals": 3,
+   "full": "full_precision/where/analysis_all/agreement.csv",
+   "writer": "where_analysis.py (round 3)"
+  },
+  "where/analysis_all/jaad_test.csv": {
+   "attribute": "rounded",
+   "decimals": 3,
+   "full": "full_precision/where/analysis_all/jaad_test.csv",
+   "writer": "where_analysis.py (round 3)"
+  },
+  "where/correction/correction.csv": {
+   "attribute": "full",
+   "writer": "where_correction.py (pandas default)"
+  },
+  "where/correction/correction_country_shares.csv": {
+   "attribute": "exact",
+   "writer": "where_correction.py (ratios of counts, pandas default)"
+  },
+  "release/law.csv": {
+   "attribute": "exact",
+   "writer": "make_release.py (records, counted)"
+  },
+  "countries/A1_countries_qwen.csv": {
+   "attribute": "rounded",
+   "decimals": 5,
+   "writer": "channelling.py (round 5)"
+  },
+  "countries/A1_countries_gemma.csv": {
+   "attribute": "rounded",
+   "decimals": 5,
+   "writer": "channelling.py (round 5)"
+  },
+  "countries/channelling.json": {
+   "attribute": "rounded",
+   "decimals": 4,
+   "writer": "channelling.py (round 2 to 4)"
+  },
+  "countries/measurement_checks.json": {
+   "attribute": "rounded",
+   "decimals": 3,
+   "writer": "measurement_checks.py (round 3 or 4; P to 4 significant digits); unrounded copy since 2026-12-15",
+   "full": "full_precision/countries/measurement_checks.json",
+   "decimals_columns": {
+    "\\.p$": "4g"
+   }
+  },
+  "localities/J_localities_primary_qwen.csv": {
+   "attribute": "rounded",
+   "decimals": 5,
+   "writer": "locality_multilevel.py (round 5)"
+  },
+  "localities/J_multilevel.json": {
+   "attribute": "rounded",
+   "decimals": 3,
+   "writer": "locality_multilevel.py (round to given digits)"
+  },
+  "map/D_models.csv": {
+   "attribute": "rounded",
+   "significant": 6,
+   "writer": "osm_provision_models.py (%.6g)"
+  },
+  "map/D_models.json": {
+   "attribute": "full",
+   "writer": "osm_provision_models.py (json floats)"
+  },
+  "map/N_jaad_label_errors.json": {
+   "attribute": "exact",
+   "writer": "jaad_label_errors.py (counts and ratios of counts; fixed)"
+  },
+  "primary/primary_models.csv": {
+   "attribute": "rounded",
+   "significant": 6,
+   "writer": "primary_analysis.py (%.6g)"
+  },
+  "primary/followup/label_forms_grid.csv": {
+   "attribute": "rounded",
+   "significant": 6,
+   "writer": "primary_followup.py (%.6g)"
+  },
+  "primary/followup/label_forms_tipping.json": {
+   "attribute": "exact",
+   "writer": "primary_followup.py (grid values)"
+  },
+  "primary/followup/norms_bounds.csv": {
+   "attribute": "rounded",
+   "significant": 6,
+   "writer": "primary_followup.py (%.6g)"
+  },
+  "primary/followup/split_videos.csv": {
+   "attribute": "rounded",
+   "significant": 6,
+   "writer": "primary_followup.py (%.6g)"
+  },
+  "city_map/city_map_slopes.json": {
+   "attribute": "full",
+   "writer": "city_map_slopes.py (json floats)"
+  },
+  "city_map/map_label_error.json": {
+   "attribute": "full",
+   "columns": {
+    "interval_includes_0_at": "exact"
+   },
+   "writer": "map_label_error.py (json floats; tipping points are grid values)"
+  },
+  "spacing/spacing_predictions.csv": {
+   "attribute": "rounded",
+   "significant": 6,
+   "writer": "crossing_spacing.py (%.6g)"
+  },
+  "spacing/spacing_shape.csv": {
+   "attribute": "rounded",
+   "significant": 6,
+   "writer": "crossing_spacing.py (%.6g)"
+  },
+  "spacing/spacing_slopes.csv": {
+   "attribute": "rounded",
+   "significant": 6,
+   "writer": "crossing_spacing.py (%.6g)"
+  },
+  "spacing/spacing_summary.json": {
+   "attribute": "full",
+   "writer": "crossing_spacing.py (json floats)"
+  },
+  "box_lead/by_class.csv": {
+   "attribute": "exact",
+   "writer": "box_lead.py (counts; flagged)"
+  },
+  "box_lead/by_country.csv": {
+   "attribute": "rounded",
+   "decimals": 4,
+   "writer": "box_lead.py (flagged)"
+  },
+  "box_lead/sensitivity_long.csv": {
+   "attribute": "full",
+   "writer": "box_lead.py (pandas default; flagged)"
+  },
+  "rate/whatif_headline.csv": {
+   "attribute": "full",
+   "writer": "box_file_whatif.py (flagged)"
+  },
+  "rate/minus_segments_and_windows/4A/parts/preference.json": {
+   "attribute": "full",
+   "writer": "primary_analysis.py parts (json floats; flagged)"
+  },
+  "rate/minus_segments_and_windows/4A_countries/parts/countries.json": {
+   "attribute": "full",
+   "writer": "primary_analysis.py parts (json floats; flagged)"
+  },
+  "rate/minus_segments_and_windows/4B/D_models.csv": {
+   "attribute": "rounded",
+   "significant": 6,
+   "writer": "osm_provision_models.py (%.6g; flagged)"
+  },
+  "withdrawn/1A/A1_countries_qwen.csv": {
+   "attribute": "rounded",
+   "decimals": 5,
+   "writer": "channelling.py (fixed)"
+  },
+  "withdrawn/4A/primary_models.csv": {
+   "attribute": "rounded",
+   "significant": 6,
+   "writer": "primary_analysis.py (%.6g; fixed)"
+  },
+  "withdrawn/4B/D_models.csv": {
+   "attribute": "rounded",
+   "significant": 6,
+   "writer": "osm_provision_models.py (%.6g; fixed)"
+  },
+  "docs/movement_bounds_direction.json": {
+   "attribute": "exact",
+   "writer": "movement_bounds.py (counts)"
+  },
+  "final_data/steps.csv": {
+   "attribute": "rounded",
+   "decimals": 2,
+   "columns": {
+    "^(segments|candidates|unmarked|at a marking|rejected|uncertain|audit windows|candidate rows)$": "exact"
+   },
+   "writer": "final_data.py (hours round 2)"
+  },
+  "final_data/coverage.json": {
+   "attribute": "exact",
+   "writer": "final_data.py (counts)"
+  },
+  "final_data/where_frame_by_country.csv": {
+   "attribute": "rounded",
+   "decimals": 5,
+   "columns": {
+    "^(final_unmarked|outside_frame)$": "exact"
+   },
+   "writer": "final_data.py (share round 5)"
+  },
+  "final_data/excluded_segments.csv": {
+   "attribute": "exact",
+   "writer": "final_data.py"
+  },
+  "timing_robustness/composition.json": {
+   "attribute": "rounded",
+   "decimals": 2,
+   "columns": {
+    "segments$": "exact"
+   },
+   "writer": "timing_robustness.py (round 2)"
+  },
+  "timing_robustness/as_counted/estimates/4A/primary_models.csv": {
+   "attribute": "rounded",
+   "significant": 6,
+   "writer": "primary_analysis.py (%.6g)"
+  },
+  "timing_robustness/as_counted/estimates/4B/D_models.csv": {
+   "attribute": "rounded",
+   "significant": 6,
+   "writer": "osm_provision_models.py (%.6g)"
+  },
+  "timing_robustness/as_counted/estimates/1A/A1_countries_qwen.csv": {
+   "attribute": "rounded",
+   "decimals": 5,
+   "writer": "channelling.py (round 5)"
+  },
+  "timing_robustness/timing_faults_left_out/estimates/4A/primary_models.csv": {
+   "attribute": "rounded",
+   "significant": 6,
+   "writer": "primary_analysis.py (%.6g)"
+  },
+  "timing_robustness/timing_faults_left_out/estimates/4B/D_models.csv": {
+   "attribute": "rounded",
+   "significant": 6,
+   "writer": "osm_provision_models.py (%.6g)"
+  },
+  "timing_robustness/timing_faults_left_out/estimates/1A/A1_countries_qwen.csv": {
+   "attribute": "rounded",
+   "decimals": 5,
+   "writer": "channelling.py (round 5)"
+  },
+  "speedscan/scan_summary.json": {
+   "attribute": "exact",
+   "writer": "speed_duplicates.py --parts scan (counts)"
+  },
+  "speedscan/scan_segments.csv": {
+   "attribute": "exact",
+   "writer": "speed_duplicates.py --parts scan"
+  },
+  "box_lead_v2/by_class.csv": {
+   "attribute": "rounded",
+   "decimals": 2,
+   "columns": {
+    "^(segments|videos|candidates|rejected|unmarked|marked|uncertain)$": "exact"
+   },
+   "writer": "box_lead.py (fixed)"
+  },
+  "box_lead_v2/by_country.csv": {
+   "attribute": "rounded",
+   "decimals": 4,
+   "writer": "box_lead.py (round 4; fixed)"
+  },
+  "where/analysis_all/where_frame_bound.csv": {
+   "attribute": "rounded",
+   "decimals": 4,
+   "full": "full_precision/where/analysis_all/where_frame_bound.csv",
+   "columns": {
+    "^(n|countries)$": "exact"
+   },
+   "writer": "where_frame_bound.py (round 4; unrounded copy)"
+  },
+  "timing_robustness/with_the_52_withdrawn_segments/estimates/4A/primary_models.csv": {
+   "attribute": "rounded",
+   "significant": 6,
+   "writer": "primary_analysis.py (%.6g)"
+  },
+  "timing_robustness/with_the_52_withdrawn_segments/estimates/4B/D_models.csv": {
+   "attribute": "rounded",
+   "significant": 6,
+   "writer": "osm_provision_models.py (%.6g)"
+  },
+  "timing_robustness/with_the_52_withdrawn_segments/estimates/1A/A1_countries_qwen.csv": {
+   "attribute": "rounded",
+   "decimals": 5,
+   "writer": "channelling.py (round 5)"
+  }
+ }
+}

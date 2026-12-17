@@ -16,7 +16,7 @@ countries with the highest rates (and with each country left out in turn), and w
 (continent from --mapping, the one most of a country's cities are in).
 
     uv run --with pandas --with statsmodels python scripts/crowd/audit_analysis.py results/audit_windows.csv \
-        <answers folder> paper_data/stats/summary_*.json --controls docs/country_controls.csv --output-dir docs
+        <answers folder> run_summaries/summary_*.json --controls docs/country_controls.csv --output-dir docs
 """
 
 from __future__ import annotations

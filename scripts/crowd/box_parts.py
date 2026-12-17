@@ -23,7 +23,7 @@ status_by, part_start, frame_shift (frame-count in the part = that of the run's 
 (the video's segments in the current mapping) for the clip job, which decides again with r read from the header.
 
     uv run --no-project -p 3.12 --with 'pandas>=3' python scripts/crowd/box_parts.py \
-        --summaries paper_data/stats/summary_*.json --output-dir work/frame_timing
+        --summaries run_summaries/summary_*.json --output-dir work/frame_timing
 """
 
 from __future__ import annotations
@@ -46,7 +46,7 @@ sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "scripts" / "crowd"))
 
 from scripts.core import box_timing  # noqa: E402
-from counted_runs import counted_people, counted_runs, load_summaries, with_supplement  # noqa: E402
+from counted_runs import counted_people, counted_runs, load_summaries, with_missing_rows  # noqa: E402
 from exclusions import load_results, load_summary  # noqa: E402
 
 HOME = Path.home() / "crowd-jaywalking-results"
@@ -213,7 +213,7 @@ def main() -> None:
                         "<commit>^:mapping.csv): a changed segment still in it changed earlier")
     parser.add_argument("--changed-list", type=Path, help="the data set's list of box files changed by the cuts "
                         "(changed_bbox_<date>.csv: file, video_id, change, made_by, old_segment, new_file, ...)")
-    parser.add_argument("--no-supplement", action="store_true",
+    parser.add_argument("--without-missing-rows", action="store_true",
                         help="leave out the rebuilt per-person rows of runs whose table was written before they ended")
     parser.add_argument("--output-dir", type=Path, required=True)
     parser.add_argument("--date", default=time.strftime("%Y-%m-%d"))
@@ -247,7 +247,7 @@ def main() -> None:
             average.setdefault(payload["video_key"], float(payload["fps"]))
     for key, video in zip(bundle["per_person"].video_key, bundle["per_person"].video_id):
         VIDEO_IDS.setdefault(key, str(video))
-    table = bundle["per_person"] if args.no_supplement else with_supplement(bundle["per_person"])
+    table = bundle["per_person"] if args.without_missing_rows else with_missing_rows(bundle["per_person"])
     _, runs_of = load_summaries(args.summaries)
     people, base_note = summary_base(table, seen, runs_of)
     chosen = counted_runs(table, seen, runs_of)

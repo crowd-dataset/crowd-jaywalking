@@ -281,7 +281,7 @@ def main() -> None:
     p.add_argument("--output-dir", type=Path, required=True)
     p.add_argument("--rules", type=Path, default=exclusions.RULES)
     p.add_argument("--parts", nargs="+", default=["build", "coverage"])
-    p.add_argument("--stats", type=Path, default=ROOT / "paper_data/stats")
+    p.add_argument("--stats", type=Path, default=ROOT / "run_summaries")
     p.add_argument("--windows", type=Path, default=ROOT / "results/audit_windows.csv")
     p.add_argument("--segment-fps", type=Path, default=ROOT / "work/countries/segment_fps.csv")
     p.add_argument("--osm", type=Path, default=ROOT / "work/map/D_osm_locality_measures.csv")

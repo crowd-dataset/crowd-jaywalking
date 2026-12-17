@@ -1,4 +1,4 @@
-"""Data package for the paper (to archive with a DOI, e.g. 4TU.ResearchData): no video, no boxes, no people's images.
+"""Data package (to archive with a DOI, e.g. 4TU.ResearchData): no video, no boxes, no people's images.
 
 Writes into <output>:
   crossings.csv        one row per person stage 1 proposed as crossing in a counted segment: segment, CROWD person ID,
@@ -10,11 +10,11 @@ Writes into <output>:
   law.csv              stage 3 per unmarked crossing: country rule set, label, reason, per-condition answers.
   audit_windows.csv    the random street-audit windows; audit_qwen.csv and audit_gemma.csv the models' crossing,
                        road and footway answers per window.
-  countries.csv, cities.csv, segments.csv   the per-country, per-city and per-segment tables of the paper.
+  countries.csv, cities.csv, segments.csv   the per-country, per-city and per-segment tables.
   README.md            what each file holds.
 
     uv run --no-project -p 3.12 --with 'pandas>=3' python scripts/crowd/make_release.py \
-        ~/crowd-jaywalking-results/results_all.pkl paper_data/stats/summary_*.json --output <folder> \
+        ~/crowd-jaywalking-results/results_all.pkl run_summaries/summary_*.json --output <folder> \
         --windows results/audit_windows.csv --qwen <answers>/qwen3.8-27b --gemma <answers>/gemma4-31b
 """
 
@@ -31,7 +31,7 @@ import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from counted_runs import counted_runs, load_summaries, with_supplement  # noqa: E402
+from counted_runs import counted_runs, load_summaries, with_missing_rows  # noqa: E402
 from exclusions import assert_clean, drop_excluded, load_results  # noqa: E402
 
 CROSSING = ["video_key", "video_id", "start_second", "end_second", "continent", "country", "iso3", "city", "state",
@@ -69,14 +69,14 @@ def main() -> None:
     parser.add_argument("--qwen", type=Path, required=True)
     parser.add_argument("--gemma", type=Path, required=True)
     parser.add_argument("--docs", type=Path, default=Path("docs"))
-    parser.add_argument("--no-supplement", action="store_true",
+    parser.add_argument("--without-missing-rows", action="store_true",
                         help="leave out the rebuilt rows of runs whose per-person table was written before they ended")
     arguments = parser.parse_args()
     arguments.output.mkdir(parents=True, exist_ok=True)
 
     data = load_results(arguments.pickle)
     segments, runs_of = load_summaries(arguments.summaries)
-    people = data["per_person"] if arguments.no_supplement else with_supplement(data["per_person"])
+    people = data["per_person"] if arguments.without_missing_rows else with_missing_rows(data["per_person"])
     people = people[people.video_key.isin(segments) & (people.predicted_crossing == True)].copy()  # noqa: E712
     status = counted_runs(people, segments, runs_of)
     exact = ("summary's run", "all counts")
@@ -121,7 +121,7 @@ def main() -> None:
     table = "\n".join(f"| {a} | {b} | {c} |" for a, b, c in rows)
     text = (
         "# Missing crossings and unmarked pedestrian crossings in 67 countries: data\n\n"
-        "Data of the paper (code: https://github.com/crowd-dataset/crowd-jaywalking). The footage is the CROWD "
+        "Data of crowd-jaywalking (code: https://github.com/crowd-dataset/crowd-jaywalking). The footage is the CROWD "
         "dataset (https://github.com/crowd-dataset/crowd); no video, image or box is included, only the identifiers "
         "needed to find each crossing in CROWD (video_key = crowd_<YouTube id>_s<start>_e<end>). person_id is the "
         "analysis's track ID: it equals CROWD's track ID when the track is one tracker ID; for a track the analysis "
@@ -131,7 +131,7 @@ def main() -> None:
         "start of the analysed segment).\n\n"
         "| File | Rows | Content |\n|---|---|---|\n" + table + "\n\n"
         "segment_counts_match_summary is false for the few segments whose rows could not be matched exactly to the "
-        "run the paper's counts come from (the last run is used for them). Licence: CC BY 4.0.\n")
+        "run the reported counts come from (the last run is used for them). Licence: CC BY 4.0.\n")
     (arguments.output / "README.md").write_text(text, encoding="utf-8")
     print(len(crossings), labels, "segments exact", int(pick.exact.sum()), "of", len(pick), "law", len(law))
 

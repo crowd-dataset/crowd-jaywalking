@@ -184,7 +184,7 @@ The final data has 17,951 segments (5,386 hours in 67 countries): 4,513 (1,536 h
 | Greece | 193 | 56.6 | 735 | 530 | 103 | **89** | **1.57** |
 | Hong Kong | 143 | 30.8 | 1520 | 1367 | 134 | 13 | 0.42 |
 | Hungary | 171 | 64.0 | 1092 | 1003 | 73 | 16 | 0.25 |
-| Iran | 212 | 75.5 | 324 | 109 | 123 | **90** | **1.19** |
+| Iran | 212 | 75.6 | 324 | 109 | 123 | **90** | **1.19** |
 | Ireland | 381 | 94.9 | 1102 | 942 | 135 | 23 | 0.24 |
 | Italy | 291 | 95.0 | 2056 | 1667 | 338 | 47 | 0.49 |
 | Jordan | 284 | 69.2 | 384 | 75 | 157 | **142** | **2.05** |
@@ -274,67 +274,67 @@ The rate of crossings without a marking per hour of footage, with a 95% interval
 | Country | Jaywalking per hour (95% interval) | Share of judged crossings without a marking (95% interval) | Rejected by the VLM |
 | --- | ---: | ---: | ---: |
 | Gambia | **14.77** (12.41–17.53) | **83.0%** (80.9–84.9) | 34.8% |
-| Algeria | **11.72** (6.83–17.26) | **60.1%** (54.0–65.8) | 27.5% |
+| Algeria | **11.72** (6.83–17.26) | **60.1%** (54.1–65.8) | 27.5% |
 | Syria | **10.43** (8.74–12.09) | **86.2%** (83.9–88.2) | 50.5% |
 | Bangladesh | **9.47** (8.10–10.91) | **90.1%** (88.1–91.8) | 53.8% |
 | Uganda | **5.13** (3.37–7.05) | **84.7%** (79.6–88.7) | 70.6% |
 | Pakistan | **4.95** (3.80–6.19) | **80.2%** (76.8–83.2) | 65.6% |
 | Egypt | **4.31** (2.66–6.24) | **65.2%** (59.9–70.1) | 32.2% |
-| Nigeria | **4.09** (3.25–5.03) | **71.1%** (66.2–75.5) | 47.6% |
+| Nigeria | **4.09** (3.25–5.03) | **71.1%** (66.2–75.6) | 47.6% |
 | Myanmar | **3.60** (2.90–4.32) | **35.6%** (32.7–38.7) | 42.4% |
 | Philippines | **2.71** (2.24–3.21) | **33.8%** (30.5–37.2) | 47.6% |
 | India | **2.49** (1.98–3.07) | **52.9%** (48.4–57.4) | 51.9% |
 | Mexico | **2.20** (1.53–2.98) | **17.4%** (15.3–19.6) | 25.0% |
-| Jordan | **2.05** (1.38–2.84) | **65.4%** (58.9–71.5) | 40.9% |
+| Jordan | **2.05** (1.38–2.84) | **65.4%** (58.9–71.4) | 40.9% |
 | Türkiye | **1.67** (1.15–2.28) | **17.3%** (14.8–20.1) | 24.1% |
 | Greece | **1.57** (1.06–2.16) | **14.4%** (11.8–17.4) | 14.0% |
-| Azerbaijan | **1.49** (0.99–2.06) | **14.1%** (11.2–17.7) | 15.6% |
+| Azerbaijan | **1.49** (0.99–2.06) | **14.1%** (11.2–17.7) | 15.5% |
 | Mongolia | **1.23** (0.84–1.68) | 8.0% (6.5–9.8) | 10.4% |
 | Chile | **1.20** (0.65–1.81) | 6.9% (4.9–9.7) | 11.4% |
 | Iran | **1.19** (0.78–1.69) | **45.2%** (38.5–52.2) | 38.0% |
 | Vietnam | **1.15** (0.83–1.51) | **32.3%** (27.7–37.3) | 60.7% |
 | Venezuela | **1.04** (0.75–1.38) | **31.1%** (25.9–36.9) | 30.6% |
 | South Africa | 0.97 (0.60–1.43) | **15.9%** (13.2–19.1) | 28.0% |
-| Austria | 0.94 (0.59–1.38) | 8.8% (7.2–10.8) | 11.9% |
+| Austria | 0.94 (0.59–1.38) | 8.8% (7.2–10.8) | 12.0% |
 | Bulgaria | 0.88 (0.60–1.21) | 7.7% (6.2–9.4) | 10.2% |
-| Malaysia | 0.88 (0.52–1.31) | **30.5%** (25.3–36.2) | 30.3% |
-| Belgium | 0.81 (0.52–1.17) | 4.6% (3.4–6.2) | 13.5% |
+| Malaysia | 0.87 (0.52–1.31) | **30.5%** (25.3–36.2) | 30.3% |
+| Belgium | 0.81 (0.51–1.17) | 4.6% (3.4–6.3) | 13.5% |
 | Indonesia | 0.77 (0.49–1.10) | **36.1%** (29.8–42.8) | 63.9% |
 | Canada | 0.73 (0.43–1.11) | 3.6% (2.8–4.6) | 7.6% |
 | Netherlands | 0.71 (0.42–1.04) | 5.6% (4.4–7.1) | 20.7% |
 | United Kingdom | 0.69 (0.46–0.94) | 3.4% (2.6–4.3) | 13.2% |
 | Sweden | 0.68 (0.31–1.17) | 3.2% (2.6–4.1) | 10.1% |
-| Switzerland | 0.67 (0.35–1.06) | 3.2% (2.5–4.2) | 9.9% |
+| Switzerland | 0.67 (0.35–1.06) | 3.3% (2.5–4.2) | 9.9% |
 | Cambodia | 0.66 (0.40–0.98) | **42.9%** (35.3–50.8) | 65.8% |
-| Czechia | 0.64 (0.36–0.99) | 3.6% (2.8–4.7) | 12.1% |
+| Czechia | 0.64 (0.36–0.99) | 3.6% (2.8–4.6) | 12.1% |
 | Denmark | 0.64 (0.31–1.03) | 2.5% (2.0–3.2) | 12.9% |
 | Thailand | 0.63 (0.35–1.02) | **23.4%** (18.7–28.9) | 44.3% |
-| United Arab Emirates | 0.63 (0.35–0.99) | **13.1%** (10.1–16.7) | 16.1% |
+| United Arab Emirates | 0.63 (0.35–0.99) | **13.1%** (10.1–16.7) | 16.0% |
 | Germany | 0.62 (0.27–1.15) | 3.5% (2.7–4.5) | 10.1% |
 | Argentina | 0.56 (0.35–0.80) | 3.0% (2.3–3.8) | 9.0% |
 | Ukraine | 0.56 (0.33–0.81) | 4.7% (3.6–6.2) | 9.2% |
 | Estonia | 0.53 (0.26–0.83) | 5.1% (3.6–7.3) | 11.7% |
 | France | 0.51 (0.30–0.76) | 1.6% (1.2–2.1) | 12.7% |
 | Bosnia and Herzegovina | 0.50 (0.28–0.77) | 3.4% (2.4–4.8) | 10.5% |
-| Brazil | 0.50 (0.32–0.71) | 5.6% (4.2–7.5) | 14.8% |
+| Brazil | 0.50 (0.32–0.71) | 5.6% (4.2–7.5) | 14.9% |
 | Italy | 0.49 (0.30–0.73) | 2.7% (2.1–3.6) | 16.4% |
 | Uzbekistan | 0.47 (0.25–0.73) | 6.8% (4.5–10.1) | 11.9% |
-| Portugal | 0.46 (0.28–0.67) | 4.1% (3.0–5.6) | 17.4% |
+| Portugal | 0.46 (0.28–0.66) | 4.1% (2.9–5.6) | 17.4% |
 | Poland | 0.43 (0.14–0.94) | 3.1% (2.3–4.1) | 9.0% |
 | Spain | 0.43 (0.23–0.67) | 1.5% (1.1–2.0) | 11.9% |
 | Hong Kong | 0.42 (0.18–0.70) | 0.9% (0.6–1.6) | 8.8% |
-| Finland | 0.37 (0.17–0.60) | 2.8% (2.0–3.8) | 10.1% |
+| Finland | 0.37 (0.17–0.61) | 2.8% (2.0–3.8) | 10.1% |
 | Cyprus | 0.37 (0.20–0.57) | **22.2%** (15.4–30.9) | 39.7% |
 | Russia | 0.34 (0.19–0.52) | 2.3% (1.7–3.2) | 5.6% |
-| United States | 0.27 (0.14–0.41) | 1.9% (1.3–2.8) | 7.6% |
-| Hungary | 0.25 (0.09–0.46) | 1.6% (1.0–2.5) | 6.7% |
-| New Zealand | 0.24 (0.12–0.38) | 2.6% (1.7–4.0) | 5.5% |
-| Ireland | 0.24 (0.14–0.36) | 2.4% (1.6–3.5) | 12.2% |
-| South Korea | 0.23 (0.12–0.36) | 1.9% (1.2–2.8) | 10.1% |
+| United States | 0.27 (0.14–0.41) | 1.9% (1.3–2.7) | 7.6% |
+| Hungary | 0.25 (0.08–0.46) | 1.6% (1.0–2.5) | 6.7% |
+| New Zealand | 0.24 (0.12–0.38) | 2.6% (1.7–3.9) | 5.5% |
+| Ireland | 0.24 (0.14–0.36) | 2.4% (1.6–3.6) | 12.3% |
+| South Korea | 0.23 (0.12–0.36) | 1.9% (1.3–2.8) | 10.1% |
 | Romania | 0.20 (0.10–0.33) | 1.9% (1.2–3.0) | 6.2% |
 | Norway | 0.20 (0.12–0.30) | 1.6% (1.0–2.4) | 11.5% |
 | China | 0.20 (0.09–0.33) | 1.0% (0.6–1.5) | 8.9% |
-| Croatia | 0.19 (0.09–0.30) | 2.1% (1.2–3.7) | 13.5% |
+| Croatia | 0.19 (0.08–0.30) | 2.1% (1.2–3.7) | 13.5% |
 | Australia | 0.17 (0.06–0.30) | 1.8% (1.1–3.1) | 7.3% |
 | Japan | 0.13 (0.04–0.25) | 0.4% (0.2–0.6) | 6.2% |
 | Belarus | 0.13 (0.06–0.21) | 1.2% (0.7–2.1) | 6.1% |
@@ -463,24 +463,24 @@ Because these are measured in the image of a moving camera, the two groups are c
 | --- | ---: | ---: | ---: | ---: |
 | Bangladesh | 852 / 90 | 37 / 47 | 2.1 / 2.4 | 0.69 / 0.74 |
 | Vietnam | 109 / 228 | 19 / 54 | 4.7 / 5.2 | 0.74 / 0.77 |
-| France | 47 / 2,882 | 26 / 70 | 2.9 / 3.1 | 0.96 / 0.79 |
+| France | 47 / 2,882 | 26 / 70 | 2.9 / 3.1 | 0.96 / 0.78 |
 | Denmark | 58 / 2,276 | 41 / 72 | 2.3 / 2.4 | 0.97 / 0.81 |
 | Sweden | 66 / 1,900 | 44 / 77 | 2.1 / 2.1 | 0.88 / 0.79 |
 | South Korea | 23 / 1,158 | 26 / 74 | 3.7 / 3.5 | 0.77 / 0.79 |
 | India | 242 / 213 | 31 / 49 | 3.4 / 4.0 | 0.75 / 0.79 |
-| Brazil | 43 / 682 | 23 / 58 | 4.8 / 3.4 | 0.80 / 0.76 |
+| Brazil | 43 / 682 | 23 / 59 | 4.8 / 3.4 | 0.80 / 0.76 |
 | Indonesia | 68 / 129 | 31 / 60 | 3.2 / 4.0 | 0.78 / 0.78 |
 | Poland | 42 / 1,298 | 45 / 71 | 2.0 / 2.8 | 0.92 / 0.84 |
 | South Africa | 94 / 476 | 21 / 42 | 3.7 / 3.6 | 0.73 / 0.83 |
-| Thailand | 58 / 194 | 29 / 64 | 3.5 / 3.8 | 0.71 / 0.74 |
-| Türkiye | 135 / 615 | 38 / 66 | 4.6 / 4.0 | 0.80 / 0.80 |
+| Thailand | 58 / 194 | 29 / 64 | 3.5 / 3.8 | 0.72 / 0.74 |
+| Türkiye | 135 / 615 | 38 / 66 | 4.6 / 4.0 | 0.80 / 0.79 |
 | United States | 25 / 1,241 | 24 / 66 | 4.6 / 4.0 | 1.02 / 0.84 |
 | Algeria | 155 / 101 | 39 / 64 | 5.3 / 5.1 | 0.70 / 0.69 |
-| Argentina | 54 / 1,694 | 30 / 67 | 4.5 / 4.0 | 0.80 / 0.79 |
+| Argentina | 54 / 1,694 | 30 / 67 | 4.5 / 4.0 | 0.79 / 0.79 |
 | Austria | 82 / 839 | 35 / 70 | 2.7 / 2.5 | 0.78 / 0.80 |
 | Azerbaijan | 62 / 363 | 31 / 60 | 6.0 / 5.6 | 0.95 / 0.83 |
 | Belgium | 40 / 809 | 25 / 60 | 2.5 / 2.4 | 0.85 / 0.80 |
-| Bosnia and Herzegovina | 29 / 809 | 34 / 70 | 3.8 / 3.9 | 0.83 / 0.79 |
+| Bosnia and Herzegovina | 29 / 809 | 34 / 70 | 3.8 / 3.9 | 0.83 / 0.78 |
 | Bulgaria | 80 / 932 | 30 / 66 | 4.2 / 3.9 | 1.01 / 0.88 |
 | Cambodia | 63 / 88 | 25 / 41 | 4.9 / 4.9 | 0.75 / 0.86 |
 | Canada | 59 / 1,197 | 41 / 71 | 3.5 / 3.1 | 0.79 / 0.80 |
@@ -516,10 +516,10 @@ Because these are measured in the image of a moving camera, the two groups are c
 | United Arab Emirates | 49 / 327 | 20 / 69 | 4.3 / 3.6 | 0.86 / 0.83 |
 | United Kingdom | 60 / 1,611 | 18 / 67 | 3.3 / 2.4 | 0.91 / 0.84 |
 | Uzbekistan | 21 / 278 | 24 / 68 | 5.3 / 5.5 | 0.89 / 0.95 |
-| Venezuela | 83 / 215 | 23 / 57 | 4.5 / 4.0 | 0.62 / 0.66 |
+| Venezuela | 83 / 215 | 23 / 57 | 4.5 / 4.0 | 0.63 / 0.66 |
 
 * **People who cross without a marking cross alone more often.** This holds in all 56 countries compared, and in 51 of them the intervals are apart (they overlap in Bangladesh, Cambodia, Cyprus, Iran and Pakistan). Over all countries, 32.1% of crossings without a marking overlapped with another person's crossing, against 70.0% at a marking. It is the clearest difference.
-* **Vehicles around them have no common direction.** In 39 of the 56 countries more vehicles were in view of people crossing without a marking, with the intervals apart in 13 (among them Brazil, Türkiye, Germany, Italy, Greece, Nigeria and the Philippines); in 17 there were fewer, apart in 3 (India, Gambia and Pakistan). Pooled over all countries it is 4.0 against 3.1, but that mixes countries: those with many unmarked crossings also have busier roads.
+* **Vehicles around them have no common direction.** In 38 of the 56 countries more vehicles were in view of people crossing without a marking, with the intervals apart in 13 (among them Brazil, Türkiye, Germany, Italy, Greece, Nigeria and the Philippines); in 18 there were fewer, apart in 3 (India, Gambia and Pakistan). Pooled over all countries it is 4.0 against 3.1, but that mixes countries: those with many unmarked crossings also have busier roads.
 * **Sideways speed has no common direction.** People crossing without a marking moved faster sideways than at a marking in France, Denmark, Bulgaria and Russia (intervals apart) and slower in Gambia and Myanmar; elsewhere the intervals overlap.
 * **Stopping mid-crossing was rare in both groups** (9.5% without a marking, 6.3% at one, over all countries), with wide intervals where crossings without a marking are few; the intervals are apart only in South Africa, Argentina, Chile, Greece, Mongolia and Myanmar, all with more stops without a marking.
 
@@ -693,13 +693,21 @@ keeps its name and frame-counts, a later part counts from 1 again and rows insid
 
 ## Running
 
+**All results with one command.** With the inputs named in `configs/analysis_inputs.json` in place, this makes every figure, table and value from the run summaries, the audit answers and the per-person table:
+
+```bash
+uv run --no-project -p 3.12 --with 'pandas>=3' --with statsmodels --with scipy --with plotly --with kaleido --with numpyro --with jax --with matplotlib python scripts/crowd/redo_all.py
+```
+
+The output goes to `work/results_<date>` (`--output-root` sets another folder). `run.log` there lists the commands and then prints every figure, table and value under a descriptive name; the same list is in `reported_values.txt` and `reported_values.csv`, and each command has its own log in `logs/`. What a normal run cannot make again (it needs the videos, a model run or an earlier state of the data) is marked in the log with the stored result it was read from. The names and sources of the values are in `configs/reported_values.csv`, those of the figures and tables in `configs/figures_and_tables.csv`.
+
 Intermediate results of the analysis scripts are written under `work/` (the default output and input folders of the scripts below it), which is not part of the repository.
 
 | Step | Command | Notes |
 | --- | --- | --- |
 | Unit tests | `uv run python -m unittest discover -s tests` | No GPU or model weights needed |
 | Box timing tests | `uv run --with moviepy==1.0.3 --with imageio-ffmpeg==0.6.0 --with pytest python -m pytest tests/test_box_timing.py -s -rxX` | Needs ffmpeg and the CROWD repository checkout (see [Boxes and frames](#boxes-and-frames)); synthetic videos only |
-| Box files after the CROWD splits | `uv run --no-project -p 3.12 --with 'pandas>=3' python scripts/crowd/box_parts.py --summaries paper_data/stats/summary_*.json --output-dir <folder>` | Counts of analysed segments, crossings and review items whose frames are now in a later part or inside a cut; checks the translation against the CROWD repo's split log |
+| Box files after the CROWD splits | `uv run --no-project -p 3.12 --with 'pandas>=3' python scripts/crowd/box_parts.py --summaries run_summaries/summary_*.json --output-dir <folder>` | Counts of analysed segments, crossings and review items whose frames are now in a later part or inside a cut; checks the translation against the CROWD repo's split log |
 | Track JAAD | `uv run python -u .\scripts\jaad\run_jaad_crossing_benchmark.py` | Once per `jaad_benchmark_split` (`train`, `val`, `test`); saves tracks to `jaad_benchmark_results` |
 | Stages 1 and 2 on JAAD, with the audit | `uv run python -u .\scripts\jaad\run_jaad_person_audit.py` | Split from `jaad_audit_split`; resumes after an interruption |
 | Stages 1 and 2 on CROWD | `uv run python -u .\scripts\crowd\run_crowd_analysis.py` | `crowd_max_segments` or `crowd_video_id` limit the run |
@@ -712,15 +720,15 @@ Intermediate results of the analysis scripts are written under `work/` (the defa
 | Infrastructure figures | `uv run --with plotly python scripts/crowd/plot_infrastructure_scatter.py docs/infrastructure_by_country.csv --output docs/images/infrastructure_scatter.png --html` | Scenes without crossing infrastructure against unmarked crossings, one point per country; `--exclude Bangladesh` for the zoomed plot, `--label-only` names only the given countries |
 | Infrastructure and trust figures | `uv run --with plotly --with pandas --with statsmodels python scripts/crowd/plot_infrastructure_trust.py docs/infrastructure_by_country.csv docs/trust_by_country.csv --exclude Gambia Syria Bangladesh --output-dir docs/images` | Unmarked crossings against scenes with and without crossing infrastructure (`infrastructure_with_without`), and the negative-binomial test of infrastructure and societal trust (`infrastructure_trust`); `--exclude` gives the `_zoom` versions |
 | Street audit on Spike | `spike/audit_queue.sh` with `STEP=frames` (`SHARD`, `SHARDS`, `FRAME_WORKERS`) and `STEP=vlm` | Frames of the windows from `sample_audit_windows.py` (`spike/audit_frames.py`, read over HTTP byte ranges; keep at most 8 readers on the CROWD file server), then the audit form per window with vLLM (`spike/audit_client.py`) |
-| Audit analysis | `uv run --with pandas --with statsmodels --with scipy python scripts/crowd/audit_analysis.py results/audit_windows.csv <answers folder> paper_data/stats/summary_*.json --controls docs/country_controls.csv --output-dir docs` | Segment, city and country models of unmarked crossings against the audit, with and without controls; writes `audit_by_country.csv`, `audit_by_city.csv` and `audit_models.json`. The controls come from `scripts/crowd/country_controls.py`; the figures from `uv run --with pandas --with matplotlib --with plotly python scripts/crowd/plot_audit.py docs --output-dir docs/images` |
+| Audit analysis | `uv run --with pandas --with statsmodels --with scipy python scripts/crowd/audit_analysis.py results/audit_windows.csv <answers folder> run_summaries/summary_*.json --controls docs/country_controls.csv --output-dir docs` | Segment, city and country models of unmarked crossings against the audit, with and without controls; writes `audit_by_country.csv`, `audit_by_city.csv` and `audit_models.json`. The controls come from `scripts/crowd/country_controls.py`; the figures from `uv run --with pandas --with matplotlib --with plotly python scripts/crowd/plot_audit.py docs --output-dir docs/images` |
 | Audit within segments | `uv run --no-project -p 3.12 --with 'pandas>=3' --with statsmodels python scripts/crowd/audit_within.py results/audit_windows.csv <answers folder> ~/crowd-jaywalking-results/results_all.pkl --output docs/audit_within.json` | Reliability of a segment's three audited windows, and unmarked and marked crossings near each window against its audit code; writes `audit_within.json` |
-| Per-person rows missing from the combined table | `uv run --no-project -p 3.12 --with 'pandas>=3' --with joblib --with numpy --with scikit-learn --with pyyaml --with opencv-python-headless python scripts/crowd/per_person_supplement.py ~/crowd-jaywalking-results/results_all.pkl paper_data/stats/summary_*.json --output ~/crowd-jaywalking-results/per_person_supplement.csv` | A few runs wrote `per_person_results.csv` before they had finished; rebuilds the rows of the segments they completed afterwards from their details (49 segments, 420 rows, 171 judged crossings) into a file next to the pickle, which `scripts/crowd/counted_runs.py` (the run each summary counted: the summary's own run, checked against its counts) adds to the table |
-| Streets or culture | `uv run --with pandas --with statsmodels --with scipy python scripts/crowd/streets_or_culture.py --summaries paper_data/stats/summary_*.json` | Shapley split of the country differences (streets, income, urban share, road deaths, trust) and the law terms (illegal, enforcement); writes `docs/streets_or_culture.json` and `docs/streets_or_culture_countries.csv` |
+| Per-person rows missing from the combined table | `uv run --no-project -p 3.12 --with 'pandas>=3' --with joblib --with numpy --with scikit-learn --with pyyaml --with opencv-python-headless python scripts/crowd/rebuild_missing_rows.py ~/crowd-jaywalking-results/results_all.pkl run_summaries/summary_*.json --output ~/crowd-jaywalking-results/per_person_missing_rows.csv` | A few runs wrote `per_person_results.csv` before they had finished; rebuilds the rows of the segments they completed afterwards from their details (49 segments, 420 rows, 171 judged crossings) into a file next to the pickle, which `scripts/crowd/counted_runs.py` (the run each summary counted: the summary's own run, checked against its counts) adds to the table |
+| Streets or culture | `uv run --with pandas --with statsmodels --with scipy python scripts/crowd/streets_or_culture.py --summaries run_summaries/summary_*.json` | Shapley split of the country differences (streets, income, urban share, road deaths, trust) and the law terms (illegal, enforcement); writes `docs/streets_or_culture.json` and `docs/streets_or_culture_countries.csv` |
 | Hand-check review form | `REVIEW_DATA=<folder> REVIEW_PORT=8775 python3 scripts/review/review_server.py` | Web form for the two hand checks (claims and audit windows), one private link per reviewer; exports `/export/claims.csv` and `/export/audit.csv` (direct access only) |
 | Review clips | `python spike/review_clips.py claims_clips.csv audit_clips.csv <out>` | Cuts the short videos the form shows (claims with the person's box, audit windows) from the file server |
 | Score the hand checks | `python scripts/review/score_review.py --claims-sample <validation>/sample.csv --claims claims.csv --audit-sample <audit_check>/sample.csv --audit audit.csv` | Claim precision with Wilson intervals, reviewer agreement and the audit agreement with the model |
-| Law check items | `python scripts/review/make_law_check.py <validation>/sample.csv paper_data/stats/law/*.jsonl --form-data <form data> --model-out <private>/law_model.csv` | Task C of the form: the reviewed claims stage 3 judged with model-answered conditions; the model's answers stay off the server (score with `score_review.py --law-model --law`) |
-| Pedestrian deaths | `uv run --with pandas --with statsmodels --with scipy python scripts/crowd/pedestrian_deaths.py --summaries paper_data/stats/summary_*.json` | WHO pedestrian deaths against unmarked crossings and the audit, with and without income |
+| Law check items | `python scripts/review/make_law_check.py <validation>/sample.csv run_summaries/law/*.jsonl --form-data <form data> --model-out <private>/law_model.csv` | Task C of the form: the reviewed claims stage 3 judged with model-answered conditions; the model's answers stay off the server (score with `score_review.py --law-model --law`) |
+| Pedestrian deaths | `uv run --with pandas --with statsmodels --with scipy python scripts/crowd/pedestrian_deaths.py --summaries run_summaries/summary_*.json` | WHO pedestrian deaths against unmarked crossings and the audit, with and without income |
 | Streets-or-culture figure | `uv run --with pandas --with matplotlib --with plotly python scripts/crowd/plot_streets_culture.py --output-dir docs/images` | Shapley shares and each country against its streets' prediction (PNG and HTML) |
 | Audit check by hand | `python3 -I scripts/crowd/make_audit_check.py sample results/audit_windows.csv <answers folder> --output <folder>`, then `page --output <folder>` once the frames are cut (`spike/audit_frames.py <folder>/sample.csv <folder>/frames`), then `score <folder>/sample.csv audit_check_*.csv` | 5 answered windows per country (seed 0) on a labelling page, blind to the VLM; κ for no facility and for all four classes, rater against VLM and rater against rater |
 | Validation sample | `uv run python scripts/crowd/make_validation_sample.py ...` | 50 claims per continent (seed 0) as a page (`validation/index.html`) to label by hand, with Export CSV |
@@ -876,6 +884,7 @@ The first stage classifier alone, on the official JAAD test split (YOLO26x): tra
 │   ├── box_timing_corrected_labels.csv, box_timing_left_out.csv, timing_affected_segments.csv  # mistimed detection files: corrected labels, segments left out, all affected segments
 │   ├── playback_speed_reports.csv, playback_speed_stretches.csv, mapping_removed_videos.csv  # altered playback speed, videos out of the mapping
 │   ├── law_second_copy.csv       # stage-3 records of a second copy linked to the counted crossing
+│   ├── analysis_inputs.json, reported_values.csv, figures_and_tables.csv, source_precision.json, recorded_results.json  # inputs of redo_all.py; names and sources of every reported value, figure and table
 │   └── jaywalking_rules.json     # 52 country rule sets: 51 from the PDF, Bangladesh by hand
 ├── scripts/                      # all code, by topic: library modules and the scripts that run them
 │   ├── core/                     # method (fixed settings), config, models, pipeline (stages 1 and 2), policy, evidence, tracking, vlm (prompts)
@@ -899,8 +908,9 @@ The first stage classifier alone, on the official JAAD test split (YOLO26x): tra
 │   ├── crowd/
 │   │   ├── crowd_source.py, crowd_analysis.py, crowd_tracks.py  # mapping, download, runs, precomputed tracks
 │   │   ├── run_crowd_analysis.py         # stages 1 and 2 on CROWD
-│   │   ├── select_country_sample.py, plot_country_crossings.py, plot_crossing_scatter.py, plot_country_analysis.py, plot_infrastructure_scatter.py, plot_infrastructure_trust.py  # sample segments, bar, scatter, rate, movement, infrastructure and trust plots
+│   │   ├── select_country_sample.py, plot_country_crossings.py, plot_jaad_evaluation.py, plot_crossing_scatter.py, plot_country_analysis.py, plot_infrastructure_scatter.py, plot_infrastructure_trust.py  # sample segments, bar, scatter, rate, movement, infrastructure and trust plots
 │   │   ├── sample_audit_windows.py, audit_analysis.py, country_controls.py, plot_audit.py, make_audit_check.py  # street audit sample, analysis, controls, figures, check by hand
+│   │   ├── redo_all.py, reported_values.py, source_values.py  # every result in one run; prints every figure, table and value from its source
 │   │   ├── make_validation_sample.py     # claims to label by hand, per continent
 │   │   ├── summarise_runs.py, country_tables.py  # run summaries on each machine, merged into the country tables in docs
 │   │   ├── exclusions.py, check_exclusions.py, movement_bounds.py, audit_agreement.py  # withdrawn segments: removal, check, movement bounds; audit model agreement

@@ -1,11 +1,11 @@
-"""Rounding of P values in the manuscript's source table (scripts/crowd/manuscript_sources.py, rounding "p")."""
+"""Rounding of P values (scripts/crowd/source_values.py, rounding "p")."""
 
 import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts" / "crowd"))
 
-from manuscript_sources import decimals  # noqa: E402
+from source_values import decimals  # noqa: E402
 
 
 def test_p_rounding():

@@ -3,6 +3,9 @@
   unmarked_share_against_streets     unmarked share u against the audited share without a facility s, 67 countries,
                          with the lines of crossing at random moments (u = s), of a constant preference at the pooled
                          psi and the quasi-binomial fit; one panel per audit model.
+  crossing_shares_by_country         per country, the share of street windows with a crossing facility in view (1 - s)
+                         beside the share of judged crossings made at one (1 - u), with 95% intervals; one panel per
+                         audit model, countries ordered by the Qwen street share.
   crossing_choice_by_country         psi by country with 95% intervals, pooled estimate and 95% prediction interval.
   localities_share_against_streets   localities with >= 9 audit windows: logit u against logit s as deviations from
                          the country mean, with the pooled within-country slope.
@@ -154,6 +157,47 @@ def share_against_streets(tables: dict, models: pd.DataFrame, out: Path, placer=
 
 
 # ---------------------------------------------------------------- crossing choice by country
+
+def shares_by_country(tables: dict, out: Path) -> None:
+    street_colour, cross_colour = "#8c8c8c", "#0072B2"
+    order = (1 - tables["qwen"].set_index("country").s).sort_values().index.tolist()
+    fig, axes = plt.subplots(1, 2, figsize=(180 * MM, 215 * MM), constrained_layout=True)
+    fh = make_subplots(rows=1, cols=2, subplot_titles=[NAMES[a] for a in AUDITS], horizontal_spacing=0.12)
+    for i, (audit, ax) in enumerate(zip(AUDITS, axes)):
+        t = tables[audit].set_index("country").loc[order].reset_index()
+        y = np.arange(len(t))
+        street, st_lo, st_hi = 100 * (1 - t.s), 100 * (1 - t.s_high), 100 * (1 - t.s_low)
+        cross, cr_lo, cr_hi = 100 * (1 - t.u), 100 * (1 - t.u_high), 100 * (1 - t.u_low)
+        ax.hlines(y, street, cross, color="#dddddd", lw=1.6, zorder=1)
+        ax.hlines(y, st_lo, st_hi, color="#555555", lw=0.6, zorder=2)
+        ax.hlines(y, cr_lo, cr_hi, color=cross_colour, lw=0.6, zorder=2)
+        ax.scatter(street, y, s=12, facecolor="white", edgecolor=street_colour, lw=0.9, zorder=3,
+                   label="Street windows with a crossing facility in view")
+        ax.scatter(cross, y, s=12, color=cross_colour, zorder=3, label="Judged crossings made at a crossing facility")
+        series = ((street, st_lo, st_hi, street_colour, "street windows with a facility", "circle-open"),
+                  (cross, cr_lo, cr_hi, cross_colour, "crossings at a facility", "circle"))
+        for x, lo, hi, colour, name, sym in series:
+            fh.add_trace(go.Scatter(x=x, y=t.country, mode="markers", name=name, legendgroup=name, showlegend=i == 0,
+                                    marker=dict(color=colour, size=7, symbol=sym),
+                                    error_x=dict(type="data", symmetric=False, array=hi - x, arrayminus=x - lo,
+                                                 thickness=1, width=0),
+                                    hovertemplate="%{y}: " + name + " %{x:.1f}%<extra></extra>"), row=1, col=i + 1)
+        ax.set_yticks(y)
+        ax.set_yticklabels(t.country)
+        ax.tick_params(axis="y", length=0)
+        ax.set_ylim(-0.8, len(t) - 0.2)
+        ax.set_xlim(0, 100)
+        ax.set_xticks(range(0, 101, 20))
+        ax.grid(axis="x", color="#eeeeee", lw=0.6)
+        ax.set_axisbelow(True)
+        ax.set_xlabel("Share (%)")
+        ax.set_title(NAMES[audit] + (" (order of the Qwen panel)" if i else ""), loc="left")
+        fh.update_xaxes(range=[0, 100], title_text="share (%)", row=1, col=i + 1)
+        fh.update_yaxes(categoryorder="array", categoryarray=order, tickfont=dict(size=9), row=1, col=i + 1)
+    fig.legend(*axes[0].get_legend_handles_labels(), loc="outside lower center", ncol=2, frameon=False)
+    fh.update_layout(width=1300, height=1500)
+    save(fig, fh, out, "crossing_shares_by_country")
+
 
 def choice_by_country(tables: dict, models: pd.DataFrame, out: Path) -> None:
     order = tables["qwen"].sort_values("psi").country.tolist()
@@ -383,6 +427,7 @@ def main() -> None:
         tables[audit] = t
         locs[audit] = pd.read_csv(args.localities.format(audit=audit))
     share_against_streets(tables, models, out)
+    shares_by_country(tables, out)
     choice_by_country(tables, models, out)
     localities_against_streets(locs, models, tables, out)
     norms(models, out)

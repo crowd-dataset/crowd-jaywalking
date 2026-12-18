@@ -1,4 +1,5 @@
 name,command,file,stored
+"Figure: crossing shares by country (street windows with a facility in view and crossings made at one, both audit models)",primary/primary_figures,primary/crossing_shares_by_country.pdf,
 "Figure: crossing choice by country (odds ratio psi, both audit models)",primary/primary_figures,primary/crossing_choice_by_country.pdf,
 "Figure: unmarked share against streets without a crossing facility, countries, labelled",primary/primary_followup_figures,primary/unmarked_share_against_streets_labelled.pdf,
 "Figure: unmarked share and audited facilities against mapped crossing density, countries",map/osm_provision_models,map/D_osm_figure.pdf,

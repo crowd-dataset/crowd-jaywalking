@@ -406,6 +406,10 @@ The marking check sees a scene only where someone crossed, so its share of scene
 * It holds with the controls: of them only GDP (p < 0.001) and the urban share (p = 0.04) matter, road deaths do not (p = 0.24). The controls are in [`docs/country_controls.csv`](docs/country_controls.csv) (GDP per capita PPP and urban share from the World Bank via Our World in Data, road deaths from `mapping.csv`; Taiwan and Venezuela lack GDP, so 64 countries).
 * It holds between cities, also within the same countries, but not between segments of one country: 3 windows say little about one segment, and people cross where the street as a whole lacks crossings, not only where the camera saw none. The claim is about cities and countries.
 
+**Where people cross.** For each country, the figure sets the share of audited windows with a crossing facility in view (open circles) beside the share of judged crossings made with one in view (filled circles), with 95% intervals; if people crossed at random moments of the drive, the two would coincide. In all 67 countries more crossings were made at a facility than the streets' share of facilities would give, so people use crossings where they exist; where few streets have one, few crossings can be made at one. Countries are ordered by the Qwen audit's share of windows with a facility; left Qwen3.8-27B, right Gemma 4 31B. Drawn by `scripts/crowd/primary_figures.py` (`python scripts/crowd/redo_all.py --only primary_figures`).
+
+[![Share of street windows with a crossing facility and share of crossings made at one, 67 countries](docs/images/crossing_shares_by_country.png)](https://htmlpreview.github.io/?https://github.com/crowd-dataset/crowd-jaywalking/blob/main/docs/images/crossing_shares_by_country.html)
+
 More people on the street means more crossings of every kind, so hours of footage may not be the right exposure. The result holds when the exposure is the people tracked or all crossings detected in stage 1 (the latter models the share of crossings that are unmarked), and when pedestrians per hour is added as a covariate (in `audit_models.json`, `robustness`):
 
 | Exposure | Country (67) | City (166, GEE) |

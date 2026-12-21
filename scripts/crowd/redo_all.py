@@ -23,11 +23,16 @@ Steps (each a script of scripts/crowd with its own command; a failed step is rec
   localities    locality models (locality_multilevel), sampling coverage, secondary tests
   facility      facility types
   map           map models (osm_provision_models)
-  primary       primary analysis (all parts) and its follow-up; their figures
-  spacing       crossing spacing, city map slopes, map label error, label-error forms E and F (primary and
-                map-based estimates)
+  primary       primary analysis (all parts) and its follow-up; the correction for unequal recall of unmarked
+                and marked crossings; log psi against crossing spacing and norm measures; their figures
+  spacing       crossing spacing, where along the spacing the unmarked share rises most steeply, the map slope with
+                urbanity and completeness controls, city map slopes,
+                map label error, label-error forms E and F (primary and map-based estimates)
   where         where unmarked crossings happen (sample analysis, correction, figures), under the rules'
                 sample, and that sample against the data it was drawn from
+  hand_check    the hand check of the review form scored against the labels and both audit models, for the reviewers
+                of the inputs (scripts/review/hand_check.py), and the label-error forms at the error rates it measured
+                (with the locality multilevel model under the audit's misclassification, per audit model)
   robustness    the main estimators as counted, with the timing-affected segments left out, and final
   values        prints every figure, table and value (reported_values.py)
 Not made here (listed in not_made.csv): the institutions models (fixed input paths; not among the reported results).
@@ -56,7 +61,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 STEPS = ("rules", "docs", "release", "countries", "localities", "facility", "map", "primary", "spacing", "where",
-         "robustness", "values")
+         "hand_check", "robustness", "values")
 INPUTS = ROOT / "configs" / "analysis_inputs.json"
 # the countries of each bar chart of the README
 BAR_CHARTS = {
@@ -149,6 +154,8 @@ def plan(o: Path, i: dict, rules: Path) -> list[tuple[str, str, list]]:
                                          "--output-dir", o / "box_timing"]),
         ("release", "make_release", ["make_release.py", P, *S, "--output", rel, "--windows", W, "--qwen", Q,
                                      "--gemma", G, "--docs", d]),
+        ("release", "upload_years", ["upload_years.py", "--segments", rel / "segments.csv", "--output-dir",
+                                     o / "upload_years"]),
         ("countries", "channelling", ["channelling.py", "--parts", "A", "G0", "--windows", W, "--summaries", *S,
                                       "--pickle", P, "--release", rel, "--output-dir", c]),
         ("countries", "street_robustness", ["street_robustness.py", "--windows", W, "--summaries", *S,
@@ -175,6 +182,12 @@ def plan(o: Path, i: dict, rules: Path) -> list[tuple[str, str, list]]:
         ("primary", "primary_followup", ["primary_followup.py", "--output-dir", pr / "followup", "--countries", cty,
                                          "--localities", lq, "--measures", i["measures"], "--windows", W,
                                          "--summaries", *S]),
+        ("primary", "recall_correction", ["recall_correction.py", "--output-dir", o / "recall_correction",
+                                          "--countries", cty, "--localities", lq, "--jaad-summary",
+                                          Path(i["stored"]["jaad_stage1"]) / "crowd_city_stage1" / "summary.json"]),
+        ("primary", "psi_drivers", ["psi_drivers.py", "--output-dir", o / "psi_drivers", "--countries", cty,
+                                    "--map-countries", str(m / "D_countries_{audit}.csv"), "--localities", lq,
+                                    "--measures", i["measures"], "--osm", i["osm"]]),
         ("primary", "primary_figures", ["primary_figures.py", "--output-dir", pr, "--countries", cty,
                                         "--localities", lq]),
         ("primary", "primary_followup_figures", ["primary_followup_figures.py", "--output-dir", pr,
@@ -183,6 +196,11 @@ def plan(o: Path, i: dict, rules: Path) -> list[tuple[str, str, list]]:
                                          "--localities", loc / "J_localities_primary_qwen.csv",
                                          "--country-table", str(m / "D_countries_{audit}.csv"),
                                          "--measures", i["measures"]]),
+        ("spacing", "spacing_threshold", ["spacing_threshold.py", "--output-dir", o / "spacing_threshold",
+                                          "--osm", i["osm"], "--localities", loc / "J_localities_primary_qwen.csv",
+                                          "--country-table", str(m / "D_countries_{audit}.csv")]),
+        ("spacing", "city_map_controls", ["city_map_controls.py", "--output-dir", o / "city_map_controls",
+                                          "--osm", i["osm"], "--localities", loc / "J_localities_primary_qwen.csv"]),
         ("spacing", "city_map_slopes", ["city_map_slopes.py", "--output-dir", o / "city_map", "--osm", i["osm"],
                                         "--localities", loc / "J_localities_primary_qwen.csv",
                                         "--country-table", str(m / "D_countries_{audit}.csv"),
@@ -220,9 +238,35 @@ def plan(o: Path, i: dict, rules: Path) -> list[tuple[str, str, list]]:
                                          i["where_items"], "--answers", i["where_answers"], "--pickle", P,
                                          "--summaries", *S, "--output-dir", wh / "sample",
                                          *(["--frame", i["where_frame"]] if "where_frame" in i else [])]),
+        *hand_check(o, i, W, S, cty, lq, rel, c, m, loc),
         ("robustness", "timing_robustness", ["timing_robustness.py", "--output-dir", o / "timing_robustness",
                                              "--rules", rules, "--segment-fps", c / "segment_fps.csv"]),
         ("values", "reported_values", ["reported_values.py", "--output-root", o, "--inputs", o / "inputs_used.json"]),
+    ]
+
+
+def hand_check(o: Path, i: dict, W: str, S: list[str], cty: str, lq: str, rel: Path, c: Path, m: Path,
+               loc: Path) -> list[tuple[str, str, list]]:
+    """The commands of the hand check (scripts/review/hand_check.py), if its answers are among the inputs."""
+    if "hand_check_answers" not in i:
+        return []
+    h, review = o / "hand_check", "../review/hand_check.py"
+    records = sorted(str(p) for p in Path(i["hand_check_records"]).glob("install_*.csv"))
+    kept = [f"{r}={p}" for r, p in i.get("hand_check_kept_answers", {}).items()]
+    return [
+        ("hand_check", "hand_check_scores", [
+            review, "--part", "scores", "--answers", i["hand_check_answers"], "--reviewers",
+            *i["hand_check_reviewers"], *(["--kept-answers", *kept] if kept else []), "--records", *records,
+            "--track-kind", Path(i["hand_check_records"]) / "claims_track_kind.csv", "--release", rel,
+            "--countries", cty, "--where-claims", i["where_claims"], "--measures", i["measures"],
+            "--output-dir", h]),
+        ("hand_check", "hand_check_label_forms", [
+            review, "--part", "label_forms", "--answers", i["hand_check_answers"], "--countries", cty,
+            "--localities", lq, "--osm", i["osm"], "--map-localities", loc / "J_localities_primary_qwen.csv",
+            "--country-table", str(m / "D_countries_{audit}.csv"), "--output-dir", h]),
+        *[("hand_check", f"hand_check_form_f_model_{audit}", [
+            review, "--part", "form_f_model", "--audit-model", audit, "--windows", W, "--summaries", *S,
+            "--reference", loc / "J_multilevel.json", "--output-dir", h]) for audit in ("qwen", "gemma")],
     ]
 
 
@@ -238,9 +282,11 @@ def absolute(value: str) -> str:
 
 
 def read_inputs(path: Path) -> dict:
-    """The inputs with absolute paths; keys that the file leaves out come from configs/analysis_inputs.json."""
+    """The inputs with absolute paths; keys that the file leaves out come from configs/analysis_inputs.json. A list
+    (the reviewers of the hand check) is kept as it is."""
     given = {**json.loads(INPUTS.read_text(encoding="utf-8")), **json.loads(path.read_text(encoding="utf-8"))}
-    return {k: {n: absolute(f) for n, f in v.items()} if isinstance(v, dict) else absolute(v)
+    return {k: {n: absolute(f) for n, f in v.items()} if isinstance(v, dict) else
+            [str(x) for x in v] if isinstance(v, list) else absolute(v)
             for k, v in given.items() if not k.startswith("_")}
 
 
@@ -278,7 +324,7 @@ def main() -> None:
             break
         if args.only and name not in args.only:
             continue
-        cmd = [sys.executable, str(HERE / argv[0]), *map(str, argv[1:])]
+        cmd = [sys.executable, str((HERE / argv[0]).resolve()), *map(str, argv[1:])]
         for flag, value in zip(argv, argv[1:]):  # the scripts do not all make their output folder
             if flag == "--output-dir":
                 Path(value).mkdir(parents=True, exist_ok=True)

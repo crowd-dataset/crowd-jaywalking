@@ -34,9 +34,11 @@ CONFIGS = ROOT / "configs"
 
 
 def shown(value: float | None, row: dict) -> str:
-    """The value with the decimals of its row; a P value below 0.001 in scientific notation."""
+    """The value with the decimals of its row; a P value below 0.001 in scientific notation; a year as written."""
     if value is None or not math.isfinite(value):
         return "NOT AVAILABLE"
+    if row["rounding"] == "year":  # a calendar year: no thousands separator
+        return f"{value:.0f}"
     if row["rounding"] == "p" and 0 < value < 0.001:
         return f"{value:.1e}".replace("-", "\N{MINUS SIGN}")
     dec = decimals(row, value)

@@ -36,6 +36,7 @@
   "jaad_classifier": "~/crowd-jaywalking-results/wsl5090/jaad_crossing_classifier_v1",
   "clip_check": "work/alignment_gate",
   "docs/crossings_by_country_4bit.csv": "docs/crossings_by_country_4bit.csv",
-  "map/N_jaad_label_errors.json": "work/map/N_jaad_label_errors.json"
+  "map/N_jaad_label_errors.json": "work/map/N_jaad_label_errors.json",
+  "camera_states": "work/camera_states"
  }
 }

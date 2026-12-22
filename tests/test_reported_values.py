@@ -98,7 +98,7 @@ def test_sources_are_made_by_the_driver_or_stored():
     made = {"docs", "docs_same_windows", "release", "countries", "localities", "facility_types", "map", "primary",
             "spacing", "city_map", "label_forms_e_f", "where", "timing_robustness", "final_data", "run_counts",
             "box_timing", "hand_check", "recall_correction", "spacing_threshold", "upload_years", "psi_drivers",
-            "city_map_controls"}
+            "city_map_controls", "camera_robustness", "definition_alignment", "map_audit_agreement"}
     for r in read_table(ROOT / "configs" / "reported_values.csv"):
         group = r["source_file"].split("/")[0]
         assert group in made or group in inputs["stored"] or r["source_file"] in inputs["stored"], r["name"]

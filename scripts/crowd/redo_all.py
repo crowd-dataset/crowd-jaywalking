@@ -26,14 +26,17 @@ Steps (each a script of scripts/crowd with its own command; a failed step is rec
   primary       primary analysis (all parts) and its follow-up; the correction for unequal recall of unmarked
                 and marked crossings; log psi against crossing spacing and norm measures; their figures
   spacing       crossing spacing, where along the spacing the unmarked share rises most steeply, the map slope with
-                urbanity and completeness controls, city map slopes,
+                urbanity and completeness controls, city map slopes, the map against the street audit on the filmed
+                localities (and the city map slope where they agree),
                 map label error, label-error forms E and F (primary and map-based estimates)
   where         where unmarked crossings happen (sample analysis, correction, figures), under the rules'
                 sample, and that sample against the data it was drawn from
   hand_check    the hand check of the review form scored against the labels and both audit models, for the reviewers
                 of the inputs (scripts/review/hand_check.py), and the label-error forms at the error rates it measured
                 (with the locality multilevel model under the audit's misclassification, per audit model)
-  robustness    the main estimators as counted, with the timing-affected segments left out, and final
+  robustness    the main estimators as counted, with the timing-affected segments left out, and final; the main
+                estimates with crossings and windows filmed while the camera car stood still left out or weighted
+                down (states from the stored camera-state tables), and with one shared facility definition in u and s
   values        prints every figure, table and value (reported_values.py)
 Not made here (listed in not_made.csv): the institutions models (fixed input paths; not among the reported results).
 
@@ -205,6 +208,9 @@ def plan(o: Path, i: dict, rules: Path) -> list[tuple[str, str, list]]:
                                         "--localities", loc / "J_localities_primary_qwen.csv",
                                         "--country-table", str(m / "D_countries_{audit}.csv"),
                                         "--measures", i["measures"]]),
+        ("spacing", "map_audit_agreement", ["map_audit_agreement.py", "--osm", i["osm"], "--localities", lq,
+                                            "--country-table", str(m / "D_countries_{audit}.csv"),
+                                            "--output-dir", o / "map_audit_agreement"]),
         ("spacing", "map_label_error", ["map_label_error.py", "--output-dir", o / "city_map", "--osm", i["osm"],
                                         "--localities", loc / "J_localities_primary_qwen.csv",
                                         "--country-table", str(m / "D_countries_{audit}.csv")]),
@@ -241,6 +247,12 @@ def plan(o: Path, i: dict, rules: Path) -> list[tuple[str, str, list]]:
         *hand_check(o, i, W, S, cty, lq, rel, c, m, loc),
         ("robustness", "timing_robustness", ["timing_robustness.py", "--output-dir", o / "timing_robustness",
                                              "--rules", rules, "--segment-fps", c / "segment_fps.csv"]),
+        ("robustness", "camera_robustness", ["camera_robustness.py", "--release", rel, "--states",
+                                             i["stored"]["camera_states"], "--countries", cty, "--localities", lq,
+                                             "--output-dir", o / "camera_robustness"]),
+        ("robustness", "definition_alignment", ["definition_alignment.py", "--release", rel, "--segment-fps",
+                                                c / "segment_fps.csv", "--countries", cty, "--localities", lq,
+                                                "--output-dir", o / "definition_alignment"]),
         ("values", "reported_values", ["reported_values.py", "--output-root", o, "--inputs", o / "inputs_used.json"]),
     ]
 

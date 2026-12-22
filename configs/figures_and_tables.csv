@@ -75,3 +75,6 @@ Table: upload years of the analysed footage by country,release/upload_years,uplo
 Table: psi against crossing spacing between localities of a country,primary/psi_drivers,psi_drivers/psi_localities.csv,
 "Table: slope of the unmarked share on the street share, tested against 1",primary/psi_drivers,psi_drivers/slope_against_one.csv,
 Table: within-country map slope with controls for urbanity and mapping completeness,spacing/city_map_controls,city_map_controls/city_map_controls.csv,
+Table: main estimates with crossings and windows filmed while the camera car stood left out or weighted down,robustness/camera_robustness,camera_robustness/camera_robustness.csv,
+Table: main estimates with one facility definition in both shares,robustness/definition_alignment,definition_alignment/definition_alignment.csv,
+Table: within-country map slope by agreement of map and street audit,spacing/map_audit_agreement,map_audit_agreement/map_slopes_by_agreement.csv,

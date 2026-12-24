@@ -1,5 +1,5 @@
 {
- "_about": "Inputs of scripts/crowd/redo_all.py. 'stored' holds results that a normal run does not make again (they need the videos, a model run or an earlier state of the data): {name of the source in configs/reported_values.csv: file or folder}. The log says for each value taken from them that it was read from a stored result. hand_check_answers: the review form's answers and item lists (scripts/review/hand_check.py); hand_check_reviewers: the reviewers whose answers are used (one or more; the reference per item is the label more than half of them gave); hand_check_records: the form's install records and the kind of each claim's track; hand_check_kept_answers: per reviewer, the claims whose answer was kept on a clip replaced later.",
+ "_about": "Inputs of scripts/crowd/redo_all.py. 'stored' holds results that a normal run does not make again (they need the videos, a model run or an earlier state of the data): {name of the source in configs/reported_values.csv: file or folder}. The log says for each value taken from them that it was read from a stored result. hand_check_answers: the review form's answers and item lists (scripts/review/hand_check.py); hand_check_reviewers: the reviewers whose answers are used (one or more; TASK=ID,ID gives one task its own reviewers; the reference per item is the label more than half of them gave); hand_check_records: the form's install records and the kind of each claim's track; hand_check_kept_answers: per reviewer, the claims whose answer was kept on a clip replaced later.",
  "summaries": "run_summaries",
  "windows": "results/audit_windows.csv",
  "errors": "~/crowd-jaywalking-results",
@@ -19,7 +19,7 @@
  "where_jaad": "work/where_sample/jaad/jaad_items.csv",
  "where_claims": "work/where/claims/answers_table.csv",
  "hand_check_answers": "~/crowd-jaywalking-results/review_final_2026-12-20",
- "hand_check_reviewers": ["1"],
+ "hand_check_reviewers": ["1", "law=1,3"],
  "hand_check_records": "work/review_form",
  "hand_check_kept_answers": {"1": "work/review_form/answered_before_kept_2026-12-10.txt"},
  "stored": {

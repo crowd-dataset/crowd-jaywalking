@@ -20,12 +20,25 @@ browser:
           zebra, signal or sign, 60 in each third of the countries ordered by the audited share of street windows
           without a facility. Same material, questions and instructions as the claims; neither the label nor the
           stratum is on the server.
+  rejected task E (make_rejected_check.py, added 2026-12-23): candidates that stage 2 did not count as unmarked
+          crossings (crossing check no, at a marking, undecided), a stratified sample, to measure what the model
+          misses. Same material, questions and instructions as the claims; neither the label nor the stratum is on
+          the server. Only reviewer 4 sees it, and reviewer 4 sees only it (ONLY, RESTRICTED).
+  adjudication  task F (make_adjudication_check.py, added 2026-12-24): the items of tasks A to D on which two
+          reviewers gave different decided answers, each asked again with its own task's media, questions and
+          instructions (only the disputed questions of a window or a law claim), blind to every earlier answer.
+          Only reviewer 5 sees it, and reviewer 5 sees only it. Answers are keyed by the task F item id.
 
 Reviewers never see the model's answer. Each reviewer has one private link, /?k=TOKEN, for all checks; the tokens
 are in DATA/reviewers.json (made on first start, mode 600, never in git or notes). A third reviewer was added on
 2026-12-07: a missing reviewer's token is added at start and the existing ones are kept as they are. Reviewer 3
 appears in the exports and the admin statistics only once they have saved an answer, so with two reviewers
-everything is as before. Task D (marking) is served only when DATA/marking/sample.csv has items.
+everything is as before. Task D (marking) is served only when DATA/marking/sample.csv has items, task E (rejected)
+only when DATA/rejected/sample.csv has items, task F (adjudication) only when DATA/adjudication/sample.csv has
+items. Reviewer 4 (added 2026-12-23) answers task E only, reviewer 5 (added 2026-12-24) task F only.
+The tokens file is read again when it changes, so a token added or taken out works without a restart. A token whose
+reviewer is "test" is a throwaway key for testing the form: it sees what reviewer 4 sees, its answers go to
+answers_<check>_reviewer_test.json and answers_log_test.jsonl, and it is never in the exports or the admin page.
 Every page, image and answer request needs a valid token, and a token only gets its own reviewer's answers. Each
 answer is saved here at once (answers_<check>_reviewer_<n>.json, and every save in answers_log.jsonl), so a
 reviewer can stop and come back.
@@ -35,15 +48,18 @@ Data folder (REVIEW_DATA, default ~/crowd-jaywalking-review; not in git):
   audit/sample.csv (window_id, clip_id, country, locality, ...)  and audit/frames/<clip_id>/frame_<s>.jpg
   law/sample.csv (claim_id, country, locality, conditions as a JSON list of [id, text]); media from claims/
   marking/sample.csv (claim_id, country, locality), marking/img/<claim_id>_<0-7>.jpg, marking/clips/<claim_id>.mp4
+  rejected/sample.csv, rejected/img/ and rejected/clips/ in the same way
+  adjudication/sample.csv (item_id, kind, source, clip_id, country, locality, asked as JSON); media of the source
   claims/clips/<claim_id>.mp4 and audit/clips/<window_id>.mp4 (spike/review_clips.py), shown above the pictures when
   there; the items are read at start, so restart the server after adding clips.
 
     python3 scripts/review/review_server.py            # http://127.0.0.1:8775 (REVIEW_PORT, REVIEW_HOST)
 
 Pages: /?k=TOKEN the form; /admin progress and agreement of both reviewers; /export/claims.csv,
-/export/audit.csv, /export/law.csv and /export/marking.csv the answers in the columns the scoring scripts read
-(make_audit_check.py score, score_review.py). The admin page and the exports answer only requests that did not
-come through the Cloudflare tunnel (on the TU/e network: http://<host>:8775/admin).
+/export/audit.csv, /export/law.csv, /export/marking.csv, /export/rejected.csv and
+/export/adjudication.csv the answers in the columns the
+scoring scripts read (make_audit_check.py score, score_review.py). The admin page and the exports answer only
+requests that did not come through the Cloudflare tunnel (on the TU/e network: http://<host>:8775/admin).
 """
 
 import csv
@@ -64,8 +80,11 @@ HOST = os.environ.get("REVIEW_HOST", "127.0.0.1")
 PORT = int(os.environ.get("REVIEW_PORT", "8775"))
 LOG = os.path.join(DATA, "answers_log.jsonl")
 TOKENS_FILE = os.path.join(DATA, "reviewers.json")
-REVIEWERS = ("1", "2", "3")
+REVIEWERS = ("1", "2", "3", "4", "5")
 ALWAYS = ("1", "2")  # listed in the exports and on the admin page even before their first answer, as before
+TEST = "test"  # a throwaway reviewer for testing the form (never in exports or admin)
+ONLY = {"4": ("rejected",), "5": ("adjudication",), TEST: ("rejected", "adjudication")}  # who see only these tasks
+RESTRICTED = ("rejected", "adjudication")  # tasks that only the reviewers of ONLY see
 MAX_COMMENT = 2000
 
 CHECKS = {
@@ -161,7 +180,27 @@ CHECKS["marking"] = {
              "dashcam video and eight still pictures. You say whether that person crosses the road, and whether "
              "there is a pedestrian crossing where they do. About 30 seconds per item.",
 }
-LIKE_CLAIMS = ("claims", "marking")
+# Task E: the same instrument as task A on candidates stage 2 did not count; nothing says what the model answered.
+CHECKS["rejected"] = {
+    **CHECKS["claims"],
+    "title": "Task E: People near the road",
+    "intro": "Each item is one person, marked with a red box, in a short dashcam video and up to eight still "
+             "pictures. Some of them cross the road and some do not. You say whether that person crosses the road, "
+             "and whether there is a pedestrian crossing where they do. About 30 seconds per item.",
+}
+# Task F: items of tasks A to D asked again, each with its own task's instructions and questions ("kinds").
+CHECKS["adjudication"] = {
+    "title": "Task F: A second look",
+    "intro": "Items from tasks A to D on which a second opinion is needed. Each item is asked exactly as in its own "
+             "task, with that task's instructions (open How to answer on each item: they change with the task). "
+             "About 30 seconds per item.",
+    "guide": ["Each item says which task it comes from; answer it as that task asks."],
+    "questions": {},
+    "kinds": {k: {f: CHECKS[k][f] for f in ("title", "intro", "guide", "questions", "labels", "answers")
+                  if f in CHECKS[k]} for k in ("claims", "audit", "law", "marking")},
+    "export": ["item_id", "rater", "kind", "source", "question", "answer", "comment"],
+}
+LIKE_CLAIMS = ("claims", "marking", "rejected")
 FIELDS = ("q1", "q2", "comment")
 
 lock = threading.Lock()
@@ -204,7 +243,7 @@ def version(rel):
 def load_items():
     """{check: [item]}, each item {id, country, city, images: [file path relative to DATA], labels}; only files that
     exist are listed; no model answers."""
-    items = {"claims": [], "audit": [], "law": [], "marking": []}
+    items = {"claims": [], "audit": [], "law": [], "marking": [], "rejected": []}
     for r in read_csv(os.path.join(DATA, "claims", "sample.csv")):
         images = pictures("claims/img", r["claim_id"])
         if images:
@@ -225,17 +264,33 @@ def load_items():
         for r in read_csv(path):
             if r["claim_id"] in media:
                 items["law"].append({**media[r["claim_id"]], "conditions": json.loads(r["conditions"])})
-    path = os.path.join(DATA, "marking", "sample.csv")
+    for check in ("marking", "rejected"):
+        path = os.path.join(DATA, check, "sample.csv")
+        if os.path.isfile(path):
+            for r in read_csv(path):
+                images = pictures(f"{check}/img", r["claim_id"])
+                video = clip(check, r["claim_id"])
+                if images or video:
+                    items[check].append({"id": r["claim_id"], "country": r["country"], "city": r["locality"],
+                                         "images": images, "labels": person_labels(len(images)), "video": video})
+        if not items[check]:  # tasks D and E are dormant without items: not on the page, the admin page or exports
+            del items[check]
+            CHECKS.pop(check, None)
+    items["adjudication"] = []
+    path = os.path.join(DATA, "adjudication", "sample.csv")
     if os.path.isfile(path):
         for r in read_csv(path):
-            images = pictures("marking/img", r["claim_id"])
-            video = clip("marking", r["claim_id"])
-            if images or video:
-                items["marking"].append({"id": r["claim_id"], "country": r["country"], "city": r["locality"],
-                                         "images": images, "labels": person_labels(len(images)), "video": video})
-    if not items["marking"]:  # task D is dormant: not on the page, the admin page or the exports
-        del items["marking"]
-        CHECKS.pop("marking", None)
+            kind, asked = r["kind"], json.loads(r["asked"])
+            source = next((i for i in items.get(kind, []) if i["id"] == r["source"]), None)
+            if source is None:
+                continue  # its media are not on the form
+            item = {**source, "id": r["item_id"], "kind": kind, "source": r["source"], "asked": asked}
+            if kind == "law":
+                item["conditions"] = [c for c in source["conditions"] if c[0] in asked]
+            items["adjudication"].append(item)
+    if not items["adjudication"]:
+        del items["adjudication"]
+        CHECKS.pop("adjudication", None)
     return items
 
 
@@ -257,20 +312,49 @@ def load_tokens():
             json.dump(tokens, f, indent=1)
         os.chmod(tmp, 0o600)
         os.replace(tmp, TOKENS_FILE)
+    return read_tokens()
+
+
+def read_tokens():
     with open(TOKENS_FILE) as f:
-        return {str(k): str(v) for k, v in json.load(f).items() if str(v) in REVIEWERS}
+        return {str(k): str(v) for k, v in json.load(f).items() if str(v) in REVIEWERS + (TEST,)}
 
 
 ITEMS = load_items()
 IDS = {check: {i["id"] for i in items} for check, items in ITEMS.items()}
-IMAGES = {path for items in ITEMS.values() for i in items for path in i["images"]}
-VIDEOS = {i["video"] for items in ITEMS.values() for i in items if i["video"]}
+IMAGES = {check: {path for i in items for path in i["images"]} for check, items in ITEMS.items()}
+VIDEOS = {check: {i["video"] for i in items if i["video"]} for check, items in ITEMS.items()}
 CONDITIONS = {i["id"]: i["conditions"] for i in ITEMS["law"]}
+ADJUDICATION = {i["id"]: i for i in ITEMS.get("adjudication", [])}
 TOKENS = load_tokens()
+TOKENS_SEEN = [os.stat(TOKENS_FILE).st_mtime_ns]
+
+
+def tokens():
+    """The tokens, read again when the file changed (a token added or taken out works without a restart)."""
+    global TOKENS
+    try:
+        seen = os.stat(TOKENS_FILE).st_mtime_ns
+        if seen != TOKENS_SEEN[0]:
+            TOKENS, TOKENS_SEEN[0] = read_tokens(), seen
+    except (OSError, ValueError):
+        pass  # keep the tokens read last (the file is being replaced)
+    return TOKENS
+
+
+def checks_of(rev):
+    """The tasks a reviewer sees, in the form's order."""
+    if rev in ONLY:
+        return [c for c in CHECKS if c in ONLY[rev]]
+    return [c for c in CHECKS if c not in RESTRICTED]
 
 
 def answers_path(check, rev):
     return os.path.join(DATA, f"answers_{check}_reviewer_{rev}.json")
+
+
+def log_path(rev):
+    return os.path.join(DATA, "answers_log_test.jsonl") if rev == TEST else LOG
 
 
 def load_answers(check, rev):
@@ -282,14 +366,16 @@ def load_answers(check, rev):
 
 
 def active(check):
-    """Reviewers 1 and 2, and any other reviewer who has saved an answer in this check."""
-    return [r for r in REVIEWERS if r in ALWAYS or load_answers(check, r)]
+    """Reviewers 1 and 2, and any other reviewer who has saved an answer in this check; only reviewers who see it."""
+    return [r for r in REVIEWERS if check in checks_of(r) and (r in ALWAYS or load_answers(check, r))]
 
 
 def fields_of(check, item):
     """The answer fields of one item: its conditions for the law check, else q1, q2 and the comment."""
     if check == "law":
         return tuple(c for c, _ in CONDITIONS[item]) + ("comment",)
+    if check == "adjudication":
+        return tuple(ADJUDICATION[item]["asked"]) + ("comment",)
     return FIELDS
 
 
@@ -297,6 +383,11 @@ def complete(check, entry, item=None):
     """Both questions answered; for a claim whose person does not cross, q2 is not asked."""
     if check == "law":
         return all(entry.get(c) for c, _ in CONDITIONS.get(item, []))
+    if check == "adjudication":
+        it = ADJUDICATION.get(item, {})
+        if it.get("kind") in LIKE_CLAIMS and entry.get("q1") in ("no", "unclear"):
+            return True
+        return all(entry.get(q) for q in it.get("asked", []))
     if check in LIKE_CLAIMS and entry.get("q1") in ("no", "unclear"):
         return True
     return bool(entry.get("q1")) and bool(entry.get("q2"))
@@ -313,7 +404,7 @@ def save_answer(check, rev, item, fields):
         with open(tmp, "w") as f:
             json.dump(ans, f, indent=1, ensure_ascii=False)
         os.replace(tmp, answers_path(check, rev))
-        with open(LOG, "a") as f:
+        with open(log_path(rev), "a") as f:
             f.write(json.dumps({"check": check, "reviewer": rev, "item": item, **entry}, ensure_ascii=False) + "\n")
         return entry
 
@@ -340,6 +431,10 @@ def export_csv(check):
             if check == "law":
                 for c, _ in item["conditions"]:
                     w.writerow([item["id"], f"reviewer_{rev}", c, e.get(c, ""), e.get("comment", "")])
+            elif check == "adjudication":
+                for q in item["asked"]:
+                    w.writerow([item["id"], f"reviewer_{rev}", item["kind"], item["source"], q, e.get(q, ""),
+                                e.get("comment", "")])
             else:
                 w.writerow([item["id"], f"reviewer_{rev}", e.get("q1", ""), e.get("q2", ""), e.get("comment", "")])
     return out.getvalue().encode("utf-8-sig")
@@ -359,7 +454,7 @@ class Handler(BaseHTTPRequestHandler):
         return not any(h in self.headers for h in ("Cf-Connecting-Ip", "Cf-Ray", "X-Forwarded-For"))
 
     def reviewer(self, query):
-        return TOKENS.get((query.get("k") or [""])[0])
+        return tokens().get((query.get("k") or [""])[0])
 
     def send(self, code, body, ctype="text/plain; charset=utf-8", extra=None):
         if isinstance(body, str):
@@ -378,8 +473,8 @@ class Handler(BaseHTTPRequestHandler):
     def send_json(self, obj, code=200):
         self.send(code, json.dumps(obj, ensure_ascii=False), "application/json; charset=utf-8")
 
-    def send_image(self, rel):
-        if rel not in IMAGES:
+    def send_image(self, rel, rev):
+        if not any(rel in IMAGES[c] for c in checks_of(rev)):
             return self.send(404, "no such image")
         with open(os.path.join(DATA, rel), "rb") as f:
             body = f.read()
@@ -395,8 +490,8 @@ class Handler(BaseHTTPRequestHandler):
             except (BrokenPipeError, ConnectionResetError):
                 pass
 
-    def send_video(self, rel):
-        if rel not in VIDEOS:
+    def send_video(self, rel, rev):
+        if not any(rel in VIDEOS[c] for c in checks_of(rev)):
             return self.send(404, "no such video")
         path = os.path.join(DATA, rel)
         size = os.path.getsize(path)
@@ -460,17 +555,19 @@ class Handler(BaseHTTPRequestHandler):
         if not rev:
             return self.send(403, "This link is not valid. Please use the link you were sent.")
         if path.startswith("/img/"):
-            return self.send_image(path[len("/img/"):])
+            return self.send_image(path[len("/img/"):], rev)
         if path.startswith("/video/"):
-            return self.send_video(path[len("/video/"):])
+            return self.send_video(path[len("/video/"):], rev)
         if path == "/api/items":
-            checks = {c: {k: v for k, v in CHECKS[c].items() if k != "export"} for c in CHECKS}
+            mine = checks_of(rev)
+            checks = {c: {k: v for k, v in CHECKS[c].items() if k != "export"} for c in mine}
             # read now, not at the start: a file replaced while the form runs gets a new address on the next load
-            versions = {rel: version(rel) for rel in IMAGES | VIDEOS}
-            return self.send_json({"checks": checks, "items": ITEMS, "reviewer": rev, "versions": versions})
+            versions = {rel: version(rel) for c in mine for rel in IMAGES[c] | VIDEOS[c]}
+            return self.send_json({"checks": checks, "items": {c: ITEMS[c] for c in mine}, "reviewer": rev,
+                                   "versions": versions})
         if path == "/api/answers":
             with lock:
-                return self.send_json({c: load_answers(c, rev) for c in CHECKS})
+                return self.send_json({c: load_answers(c, rev) for c in checks_of(rev)})
         self.send(404, "not found")
 
     do_HEAD = do_GET
@@ -488,12 +585,20 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send_json({"error": "too long"}, 413)
             d = json.loads(self.rfile.read(n))
             check, item = str(d.get("check")), str(d.get("item"))
-            if check not in CHECKS or item not in IDS[check]:
+            if check not in checks_of(rev) or item not in IDS[check]:
                 raise ValueError("item")
             fields = {}
             if check == "law":
                 allowed = [a for a, _ in CHECKS["law"]["answers"]] + [""]
                 questions = {c: allowed for c, _ in CONDITIONS[item]}
+            elif check == "adjudication":
+                it = ADJUDICATION[item]
+                kind = CHECKS["adjudication"]["kinds"][it["kind"]]
+                if it["kind"] == "law":
+                    allowed = [a for a, _ in kind["answers"]] + [""]
+                    questions = {c: allowed for c in it["asked"]}
+                else:
+                    questions = {q: [a for a, _ in kind["questions"][q]["answers"]] + [""] for q in it["asked"]}
             else:
                 questions = {q: [a for a, _ in spec["answers"]] + [""]
                              for q, spec in CHECKS[check]["questions"].items()}
@@ -558,6 +663,8 @@ if __name__ == "__main__":
     ThreadingHTTPServer.daemon_threads = True
     print(time.strftime("%F %T"), f"jaywalking review on {HOST}:{PORT}, {len(ITEMS['claims'])} claims, "
           f"{len(ITEMS['audit'])} audit windows, {len(ITEMS['law'])} law items, "
-          f"{len(ITEMS.get('marking', []))} marking items, {len(set(TOKENS.values()))} reviewers, data {DATA}",
+          f"{len(ITEMS.get('marking', []))} marking items, {len(ITEMS.get('rejected', []))} rejected items, "
+          f"{len(ITEMS.get('adjudication', []))} adjudication items, "
+          f"{len(set(TOKENS.values()) - {TEST})} reviewers, data {DATA}",
           flush=True)
     ThreadingHTTPServer((HOST, PORT), Handler).serve_forever()

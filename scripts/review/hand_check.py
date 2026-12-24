@@ -5,8 +5,11 @@ Inputs
   --answers DIR    the form's data, copied from its machine: answers_<task>_reviewer_<id>.json for task claims,
                    audit, law and marking; <task>/sample.csv (the items as served); law/law_model.csv (the model's
                    answers to the law conditions, never on the form); marking/marking_sample.csv (the drawn "at a
-                   marking" labels with their strata, make_marking_check.py)
-  --reviewers      the reviewers whose answers are used (ids); a reviewer without an answers file is left out
+                   marking" labels with their strata, make_marking_check.py); for task E (rejected, optional):
+                   rejected/sample.csv, rejected/rejected_sample.csv and rejected/rejected_draw.json
+                   (make_rejected_check.py) and answers_rejected_reviewer_<id>.json
+  --reviewers      the reviewers whose answers are used (ids) for every task; TASK=ID,ID gives one task its own
+                   reviewers (e.g. law=1,3); a reviewer without an answers file for a task is left out of it
   --kept-answers   optional, per reviewer: a list of claim ids whose answer was kept although its clip was replaced
                    later ("ID=FILE"); the claims are scored with and without them
 
@@ -14,6 +17,13 @@ Reference (the hand check's answer per item): the label that more than half of t
 all used reviewers who have answers for the task, so an unanswered item counts against every label); with one
 reviewer that reviewer's label, with two the label both gave, with three the label at least two gave (score_review's
 "at_least_two_agree"). An item without such a label has no reference and is left out of what the reference measures.
+
+Reference rule "adjudicated" (--reference-rule adjudicated, with --adjudicator; added 2026-12-24): with two used
+reviewers per task, an item (each measure apart: claims and marking class, claims q1, audit facility and demand, each
+law condition) on which both gave the same decided answer takes it; one on which both gave decided answers that differ
+takes the adjudicator's answer on task F of the form (make_adjudication_check.py; answers_adjudication_reviewer_<id>
+.json and adjudication/sample.csv in --answers); an unclear or undecided answer, of either reviewer or of the
+adjudicator, leaves the item without a reference. Not run on real answers before they are declared complete.
 
 Labels (as in score_review.py; "unclear" is the form's "can't tell")
   claims   q1 crosses the carriageway, q2 zebra, signal or sign within about 10 m where they cross:
@@ -33,6 +43,20 @@ Measured (Wilson 95% intervals for shares; kappa with a bootstrap interval over 
   "at a marking": share wrong = (not_crossing + no_facility) / decided; f = no_facility / decided (the share of the
   label that are crossings without a facility, as forms C and D assume); also by stratum, the mean over countries and
   the label-weighted share (score_review.marking_estimates)
+  task E, candidates stage 2 did not count (scored only when its answers are in --answers; give its reviewers
+  with rejected=ID): per item the claims' classes; per cell (third of the countries x rejection label) the share
+  that are unmarked crossings (missed: confirmed / decided) and crossings at a facility (at_facility / decided),
+  Wilson intervals; weighted by the sampling weights N_h / n_h per label and in all (rejected_estimates); the
+  numbers of missed crossings in the population; and the stage-2 recall ratio that enters
+  scripts/crowd/recall_correction.py (rejected_point): of the crossing step (not_crossing and UNCERTAIN cells)
+  r_u = U P / (U P + missed unmarked), r_m = M_true / (M_true + missed at a facility), rho_2 = r_u / r_m, with U the
+  unmarked labels of the final data, P the precision of task A, M_true the COMPLIANT labels times their weighted
+  share at a facility; u_corr = U / (U + rho M) with rho = rho_JAAD x rho_2. The JAAD ratio of
+  recall_correction.py (crowd_city_stage1/summary.json, road_crossing: 25 of 111 unmarked and 144 of 462 crossers)
+  is that of stage 1's crossing decision alone, before the VLM crossing check, so the two recalls are of successive
+  steps and multiply (assumed: the check's misses do not depend on how stage 1 found the person). The COMPLIANT
+  cells' share of unmarked crossings is the same quantity as task D's f and is reported apart,
+  not added to the recall. Intervals and P (rho_2 = 1) from a bootstrap of items within cells (seed, draws below).
   the coding models' "not on a road" against q1 of the claims (where_claims_compare.py), with a table of the claims
   on which they disagree and the model's evidence
 Per reviewer as well: score_review.py's scores (per reviewer, per pair, the group), score_claims_breakdown.py.
@@ -81,9 +105,11 @@ from score_review import (read, score_audit, score_claims, score_law,  # noqa: E
                           score_marking)
 
 TASKS = ("claims", "audit", "law", "marking")
-KEY = {"claims": "claim_id", "audit": "window_id", "law": "claim_id", "marking": "claim_id"}
+OPTIONAL = ("rejected",)  # scored only when its answers are there
+KEY = {"claims": "claim_id", "audit": "window_id", "law": "claim_id", "marking": "claim_id", "rejected": "claim_id"}
 EXPORT = {"claims": ["claim_id", "rater", "crosses_carriageway", "crossing_facility_at_crossing", "comment"],
           "marking": ["claim_id", "rater", "crosses_carriageway", "crossing_facility_at_crossing", "comment"],
+          "rejected": ["claim_id", "rater", "crosses_carriageway", "crossing_facility_at_crossing", "comment"],
           "audit": ["window_id", "rater", "crossing_facility", "crossing_demand", "comment"],
           "law": ["claim_id", "rater", "condition", "answer", "comment"]}
 AUDIT_MODELS = {"qwen": "audit_qwen.csv", "gemma": "audit_gemma.csv"}
@@ -98,17 +124,32 @@ def rater(reviewer: str) -> str:
     return f"reviewer_{reviewer}"
 
 
-def exports(folder: Path, reviewers: list[str], out: Path) -> dict[str, Path]:
-    """The form's export of each task (review_server.export_csv: same columns, item order, utf-8-sig), for the used
-    reviewers that have an answers file."""
+def per_task(tokens: list[str]) -> tuple[dict[str, list[str]], set[str]]:
+    """--reviewers as {task: reviewer ids}, and the tasks that were given their own ("law=1,3")."""
+    default = [x for x in tokens if "=" not in x]
+    own = {}
+    for x in tokens:
+        if "=" in x:
+            task, ids = x.split("=", 1)
+            if task not in TASKS + OPTIONAL:
+                raise SystemExit(f"--reviewers: unknown task {task}")
+            own[task] = [i for i in ids.split(",") if i]
+    return {t: own.get(t, default) for t in TASKS} | {t: own[t] for t in OPTIONAL if t in own}, set(own)
+
+
+def exports(folder: Path, reviewers: list[str] | dict[str, list[str]], out: Path) -> dict[str, Path]:
+    """The form's export of each task (review_server.export_csv: same columns, item order, utf-8-sig), for the task's
+    used reviewers (one list for every task, or one per task) that have an answers file."""
+    if not isinstance(reviewers, dict):
+        reviewers = {t: list(reviewers) for t in TASKS}
     out.mkdir(parents=True, exist_ok=True)
     paths = {}
-    for task in TASKS:
+    for task in reviewers:
         sample = read(folder / task / "sample.csv")
         buffer = io.StringIO()
         w = csv.writer(buffer)
         w.writerow(EXPORT[task])
-        for reviewer in reviewers:
+        for reviewer in reviewers[task]:
             path = folder / f"answers_{task}_reviewer_{reviewer}.json"
             if not path.is_file():
                 continue
@@ -156,6 +197,57 @@ def reference(raters: dict[str, dict[str, str]]) -> dict[str, str]:
         if 2 * given.count(top) > len(raters):
             out[item] = top
     return out
+
+
+UNDECIDED = ("", "unclear", "undecided")
+
+
+def adjudicated_reference(raters: dict[str, dict], adjudicator: dict) -> dict:
+    """{item: label}: the shared answer where all reviewers gave the same decided one; the adjudicator's decided answer
+    where all gave decided answers that differ; nothing otherwise (an unclear answer anywhere leaves no reference)."""
+    out = {}
+    for item in sorted(set().union(*raters.values()) if raters else set(), key=str):
+        given = [answers.get(item, "") for answers in raters.values()]
+        if any(g in UNDECIDED for g in given):
+            continue
+        if len(set(given)) == 1:
+            out[item] = given[0]
+        elif adjudicator.get(item, "") not in UNDECIDED:
+            out[item] = adjudicator[item]
+    return out
+
+
+def adjudicator_labels(folder: Path, reviewer: str) -> dict[str, dict[str, dict]]:
+    """The adjudicator's answers on task F as {task: {measure: {key: label}}}, keyed like the reviewers' labels."""
+    out = {"claims": {"class": {}, "q1": {}}, "marking": {"class": {}}, "audit": {"facility": {}, "demand": {}},
+           "law": {"condition": {}}}
+    path = folder / f"answers_adjudication_reviewer_{reviewer}.json"
+    if not path.is_file():
+        return out
+    answers = json.loads(path.read_text(encoding="utf-8"))
+    for row in read(folder / "adjudication" / "sample.csv"):
+        e, kind, source = answers.get(row["item_id"], {}), row["kind"], row["source"]
+        if kind == "claims":
+            out["claims"]["class"][source] = claim_class(e.get("q1", ""), e.get("q2", ""))
+            out["claims"]["q1"][source] = e.get("q1", "")
+        elif kind == "marking":
+            out["marking"]["class"][source] = marking_class(e.get("q1", ""), e.get("q2", ""))
+        elif kind == "audit":
+            for q, measure in (("q1", "facility"), ("q2", "demand")):
+                if q in json.loads(row["asked"]):
+                    out["audit"][measure][source] = e.get(q, "")
+        else:
+            for condition in json.loads(row["asked"]):
+                out["law"]["condition"][(source, condition)] = e.get(condition, "")
+    return out
+
+
+def reference_rule(args):
+    """The reference function of --reference-rule: refer(raters, task, measure) -> {item: label}."""
+    if getattr(args, "reference_rule", "majority") != "adjudicated":
+        return lambda raters, task, measure: reference(raters)
+    labels = adjudicator_labels(args.answers, args.adjudicator)
+    return lambda raters, task, measure: adjudicated_reference(raters, labels[task][measure])
 
 
 def by_rater(rows: list[dict], key: str, value) -> dict[str, dict[str, str]]:
@@ -302,20 +394,24 @@ def road_code(where: list[dict], reference_q1: dict[str, str], comments: dict[st
 def scores(args) -> None:
     out = args.output_dir
     out.mkdir(parents=True, exist_ok=True)
-    reviewers = [r for r in args.reviewers if (args.answers / f"answers_claims_reviewer_{r}.json").is_file()
-                 or any((args.answers / f"answers_{t}_reviewer_{r}.json").is_file() for t in TASKS)]
-    paths = exports(args.answers, reviewers, out / "exports")
+    given, own = per_task(args.reviewers)
+    used = {t: [r for r in given[t] if (args.answers / f"answers_{t}_reviewer_{r}.json").is_file()] for t in TASKS}
+    reviewers = sorted({r for t in TASKS if t not in own for r in used[t]})
+    paths = exports(args.answers, used, out / "exports")
     sample = {t: read(args.answers / t / "sample.csv") for t in TASKS}
     rows = {t: read(paths[t]) for t in TASKS}
     rng = np.random.Generator(np.random.PCG64(SEED))
-    values, report = {}, {"reviewers_used": reviewers, "reviewers_given": args.reviewers,
-                          "reference_rule": "the label more than half of the used reviewers gave"}
+    refer = reference_rule(args)
+    values, report = {}, {"reviewers_used": used, "reviewers_given": args.reviewers,
+                          "reference_rule": "the label more than half of the used reviewers gave"
+                          if getattr(args, "reference_rule", "majority") == "majority" else
+                          "adjudicated: agreed decided answers, else the adjudicator's on disputed items"}
 
     # claims
     cls = by_rater(rows["claims"], "claim_id",
                    lambda r: claim_class(r["crosses_carriageway"], r["crossing_facility_at_crossing"]))
-    ref = reference(cls)
-    q1 = reference(by_rater(rows["claims"], "claim_id", lambda r: r["crosses_carriageway"]))
+    ref = refer(cls, "claims", "class")
+    q1 = refer(by_rater(rows["claims"], "claim_id", lambda r: r["crosses_carriageway"]), "claims", "q1")
     where = read(args.where_claims)
     off = {r["item_id"] for r in where if r["model"] == CODING_MODELS["qwen"] and r["crossed"] == "not_a_road"} & {
         r["item_id"] for r in where if r["model"] == CODING_MODELS["gemma"] and r["crossed"] == "not_a_road"}
@@ -344,7 +440,7 @@ def scores(args) -> None:
             k, k + sub.count("not_crossing") + sub.count("at_facility"))
     kept = set()
     for reviewer, path in (args.kept_answers or {}).items():
-        if reviewer in reviewers:
+        if reviewer in used["claims"]:
             kept |= {line.strip() for line in Path(path).read_text().splitlines() if line.strip()}
     sub = [v for c, v in ref.items() if c not in kept]
     k = sub.count("confirmed")
@@ -373,8 +469,8 @@ def scores(args) -> None:
     values["road_code_q1_yes_both_off_road"] = {"value": road["q1_yes_both_models_off_road"]}
 
     # audit windows
-    facility = reference(by_rater(rows["audit"], "window_id", lambda r: r["crossing_facility"]))
-    demand = reference(by_rater(rows["audit"], "window_id", lambda r: r["crossing_demand"]))
+    facility = refer(by_rater(rows["audit"], "window_id", lambda r: r["crossing_facility"]), "audit", "facility")
+    demand = refer(by_rater(rows["audit"], "window_id", lambda r: r["crossing_demand"]), "audit", "demand")
     tercile = {m: thirds(pd.read_csv(args.countries.format(audit=m))) for m in AUDIT_MODELS}
     audit, long = audit_measures(sample["audit"], facility, demand, audit_codes(args.release), tercile, rng)
     report["audit"] = audit
@@ -393,7 +489,7 @@ def scores(args) -> None:
 
     # law
     law_model = read(args.answers / "law" / "law_model.csv")
-    law_ref = reference(_law_raters(rows["law"]))
+    law_ref = refer(_law_raters(rows["law"]), "law", "condition")
     model = {(r["claim_id"], r["condition"]): r["model"].lower() for r in law_model}
     pairs = [(v, model[k]) for k, v in law_ref.items() if k in model and v in ("yes", "no")
              and model[k] in ("yes", "no")]
@@ -409,8 +505,9 @@ def scores(args) -> None:
 
     # at a marking
     info = {r["claim_id"]: r for r in read(args.answers / "marking" / "marking_sample.csv")}
-    mref = reference(by_rater(rows["marking"], "claim_id",
-                              lambda r: marking_class(r["crosses_carriageway"], r["crossing_facility_at_crossing"])))
+    mref = refer(by_rater(rows["marking"], "claim_id",
+                          lambda r: marking_class(r["crosses_carriageway"], r["crossing_facility_at_crossing"])),
+                 "marking", "class")
     mc = Counter(mref.values())
     mwrong = mc["not_crossing"] + mc["no_facility"]
     mdec = mc["confirmed"] + mwrong
@@ -436,7 +533,16 @@ def scores(args) -> None:
             values[f"{key}_{name}"] = {"value": value, "low": low, "high": high, "n": len(labels)}
     report["marking_per_reviewer"] = score_marking(list(info.values()), rows["marking"])
 
+    # task E: candidates stage 2 did not count
+    used["rejected"] = [r for r in given.get("rejected", [x for x in args.reviewers if "=" not in x])
+                        if (args.answers / f"answers_rejected_reviewer_{r}.json").is_file()]
+    est, by_gemma = score_rejected(args.answers, used["rejected"], out, values["claims_precision"]["value"])
+    values.update(est)
+    report["rejected_by_gemma_third_exploratory" if est else "rejected"] = by_gemma if est else (
+        "not scored: no answers of task E among the inputs")
     values["reviewers_used"] = {"value": len(reviewers)}
+    for task in sorted(own):
+        values[f"{task}_reviewers_used"] = {"value": len(used[task])}
     flat = [{"key": k, **{c: v.get(c) for c in ("value", "low", "high", "k", "n")}} for k, v in values.items()]
     pd.DataFrame(flat).to_csv(out / "hand_check_values.csv", index=False)
     report["values"] = values
@@ -444,6 +550,106 @@ def scores(args) -> None:
                                          encoding="utf-8")
     for r in flat:
         print(r["key"], {k: v for k, v in r.items() if k != "key" and v is not None}, flush=True)
+
+
+def score_rejected(answers: Path, reviewers: list[str], out: Path, precision: float) -> tuple[dict, dict]:
+    """Task E's values from the form's files (empty when it has no answers or no item list)."""
+    if not reviewers or not (answers / "rejected" / "rejected_sample.csv").is_file():
+        return {}, {}
+    path = exports(answers, {"rejected": reviewers}, out / "exports")["rejected"]
+    ref = reference(by_rater(read(path), "claim_id",
+                             lambda r: claim_class(r["crosses_carriageway"], r["crossing_facility_at_crossing"])))
+    info = {r["claim_id"]: r for r in read(answers / "rejected" / "rejected_sample.csv")}
+    shown = {r["claim_id"] for r in read(answers / "rejected" / "sample.csv")}
+    draw = json.loads((answers / "rejected" / "rejected_draw.json").read_text(encoding="utf-8"))
+    values, by_gemma = rejected_estimates({i: info[i] for i in shown}, ref, draw["final_data_labels"], precision)
+    values.update({"rejected_reviewers_used": {"value": len(reviewers)}, "rejected_shown": {"value": len(shown)},
+                   "rejected_with_reference": {"value": len(ref)}})
+    return values, by_gemma
+
+
+def _cell_rates(ref: dict[str, str], items: list[str]) -> tuple[int, int, int]:
+    """(decided, unmarked crossings, crossings at a facility) among items with a reference."""
+    c = Counter(ref[i] for i in items if i in ref)
+    return c["confirmed"] + c["not_crossing"] + c["at_facility"], c["confirmed"], c["at_facility"]
+
+
+def rejected_point(info: dict[str, dict], ref: dict[str, str], cells: dict[str, list[str]], labels: dict,
+                   precision: float) -> dict[str, float]:
+    """The weighted estimates of task E from the items of each cell (see the module's docstring)."""
+    size = {cell: int(info[items[0]]["N_cell"]) for cell, items in cells.items() if items}
+    label = {cell: info[items[0]]["label"] for cell, items in cells.items() if items}
+    share = {}
+    for cell, items in cells.items():
+        d, k, a = _cell_rates(ref, items)
+        share[cell] = (k / d, a / d) if d else (float("nan"), float("nan"))
+    out = {}
+    groups = {"all": list(size)} | {lab: [c for c in size if label[c] == lab] for lab in sorted(set(label.values()))}
+    for name, group in groups.items():
+        known = [c for c in group if np.isfinite(share[c][0])]
+        mass = sum(size[c] for c in known)
+        out[f"miss_unmarked_{name}"] = sum(size[c] * share[c][0] for c in known) / mass if mass else float("nan")
+        out[f"miss_at_facility_{name}"] = sum(size[c] * share[c][1] for c in known) / mass if mass else float("nan")
+        out[f"cells_without_decided_{name}"] = len(group) - len(known)
+    step = [c for c in size if label[c] != "COMPLIANT" and np.isfinite(share[c][0])]
+    comp = [c for c in size if label[c] == "COMPLIANT" and np.isfinite(share[c][0])]
+    missed_u = sum(size[c] * share[c][0] for c in step)
+    missed_m = sum(size[c] * share[c][1] for c in step)
+    u_true = int(labels.get("JAYWALKING", 0)) * precision
+    m_share = sum(size[c] * share[c][1] for c in comp) / sum(size[c] for c in comp) if comp else float("nan")
+    m_true = int(labels.get("COMPLIANT", 0)) * m_share
+    r_u = u_true / (u_true + missed_u) if u_true + missed_u else float("nan")
+    r_m = m_true / (m_true + missed_m) if m_true + missed_m else float("nan")
+    out.update({"missed_unmarked_by_crossing_step": missed_u, "missed_at_facility_by_crossing_step": missed_m,
+                "unmarked_true_found": u_true, "at_facility_true_found": m_true,
+                "stage2_recall_unmarked": r_u, "stage2_recall_at_facility": r_m,
+                "stage2_recall_ratio": r_u / r_m if r_m else float("nan")})
+    return out
+
+
+def rejected_estimates(info: dict[str, dict], ref: dict[str, str], labels: dict, precision: float,
+                       draws: int = DRAWS, seed: int = SEED) -> tuple[dict, dict]:
+    """Values of task E (point, bootstrap interval within cells, Wilson per cell) and, exploratory, the unweighted
+    shares by the second audit model's third. info: the shown items' rows of rejected_sample.csv."""
+    cells = defaultdict(list)
+    for i in sorted(info):
+        cells[info[i]["cell"]].append(i)
+    point = rejected_point(info, ref, cells, labels, precision)
+    rng = random.Random(seed)
+    boot = defaultdict(list)
+    for _ in range(draws):
+        sample = {c: [rng.choice(items) for _ in items] for c, items in cells.items()}
+        renamed, rinfo, rref = {}, {}, {}
+        for c, items in sample.items():  # the same item may be drawn twice: give each draw its own name
+            renamed[c] = [f"{i}#{n}" for n, i in enumerate(items)]
+            for i, j in zip(items, renamed[c]):
+                rinfo[j] = info[i]
+                if i in ref:
+                    rref[j] = ref[i]
+        for k, v in rejected_point(rinfo, rref, renamed, labels, precision).items():
+            if np.isfinite(v):
+                boot[k].append(v)
+    values = {}
+    for k, v in point.items():
+        b = sorted(boot.get(k, []))
+        low, high = (b[int(0.025 * len(b))], b[int(0.975 * len(b)) - 1]) if len(b) >= 40 else (np.nan, np.nan)
+        values[f"rejected_{k}"] = {"value": v, "low": low, "high": high, "n": sum(1 for i in info if i in ref)}
+        if k == "stage2_recall_ratio" and b:
+            below = sum(x < 1 for x in b) / len(b)  # two-sided bootstrap P of rho_2 = 1
+            values["rejected_stage2_recall_ratio_p"] = {"value": min(1.0, 2 * min(below, 1 - below)), "n": len(b)}
+    for c, items in sorted(cells.items()):
+        d, k, a = _cell_rates(ref, items)
+        name = c.replace("|", "_").lower()
+        values[f"rejected_cell_{name}_items"] = {"value": len(items)}
+        values[f"rejected_cell_{name}_weight"] = {"value": float(info[items[0]]["weight"])}
+        values[f"rejected_cell_{name}_miss_unmarked"] = rate(k, d)
+        values[f"rejected_cell_{name}_miss_at_facility"] = rate(a, d)
+    by_gemma = {}
+    for third in THIRDS:
+        items = [i for i in info if info[i].get("third_gemma") == third]
+        d, k, a = _cell_rates(ref, items)
+        by_gemma[third] = {"unmarked": rate(k, d), "at_facility": rate(a, d)}
+    return values, by_gemma
 
 
 def weighted_shares(labels: dict[str, str], info: dict[str, dict], draws: int = 2000,
@@ -678,6 +884,8 @@ def main() -> None:
     p.add_argument("--output-dir", type=Path, required=True)
     p.add_argument("--answers", type=Path)
     p.add_argument("--reviewers", nargs="+", default=["1"])
+    p.add_argument("--reference-rule", choices=["majority", "adjudicated"], default="majority")
+    p.add_argument("--adjudicator", default="5", help="the reviewer of task F (adjudicated rule)")
     p.add_argument("--kept-answers", nargs="*", help="ID=FILE: claim ids whose answer was kept on a replaced clip")
     p.add_argument("--records", type=Path, nargs="*", help="install records of the form (install_*.csv)")
     p.add_argument("--track-kind", type=Path)

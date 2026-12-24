@@ -66,10 +66,19 @@ const api = p => p + (p.includes('?') ? '&' : '?') + 'k=' + encodeURIComponent(K
 // a media address carries the file's modification time, so a replaced file is not shown from the browser's cache
 const media = (kind, p) => api(kind + p + '?v=' + encodeURIComponent((D.versions || {})[p] || ''));
 
+// tasks with task A's two questions (q2 only when the person crosses)
+const likeClaims = c => ['claims', 'marking', 'rejected'].includes(c);
+
+// task F (adjudication): each item is asked as in its original task (it.kind), only the questions in it.asked
+const kindOf = (c, it) => (it && it.kind) || c;
+const specOf = (c, it) => (it && it.kind) ? D.checks[c].kinds[it.kind] : D.checks[c];
+
 function complete(c, e, it) {
   if (!e) return false;
-  if (c === 'law') return it.conditions.every(([id]) => !!e[id]);
-  if ((c === 'claims' || c === 'marking') && (e.q1 === 'no' || e.q1 === 'unclear')) return true;
+  const k = kindOf(c, it);
+  if (k === 'law') return it.conditions.every(([id]) => !!e[id]);
+  if (likeClaims(k) && (e.q1 === 'no' || e.q1 === 'unclear')) return true;
+  if (it && it.asked) return it.asked.every(q => !!e[q]);
   return !!e.q1 && !!e.q2;
 }
 function doneCount(c) { return D.items[c].filter(i => complete(c, A[c][i.id], i)).length; }
@@ -119,7 +128,7 @@ function taskList() {
     .map(c => (D.checks[c].title.match(/^Task (\w)/) || [])[1]).filter(Boolean);
   const words = ['no', 'one', 'two', 'three', 'four', 'five'];
   const names = letters.length > 1 ? letters.slice(0, -1).join(', ') + ' and ' + letters[letters.length - 1] : letters.join('');
-  return `${words[letters.length] || letters.length} tasks (${names})`;
+  return `${words[letters.length] || letters.length} task${letters.length === 1 ? '' : 's'} (${names})`;
 }
 
 function renderHome() {
@@ -127,7 +136,8 @@ function renderHome() {
   $('#main').innerHTML = `<div class="intro"><p>Thank you for helping. We test whether a computer correctly
     reads dashcam videos from cities around the world. You see what the computer looked at and answer a few short
     questions per item; we compare your answers with the computer's.</p>
-    <ul><li>There are up to ${taskList()}. Do them in any order, and stop and come back whenever you like: every answer
+    <ul><li>${Object.keys(D.checks).length > 1 ? 'There are up to ' + taskList() + '. Do them in any order, and stop'
+      : 'There is ' + taskList() + '. Stop'} and come back whenever you like: every answer
     is saved at once, and this link brings you back to where you stopped.</li>
     <li>Each task opens with its instructions. Please read them once before the first item; you can open them again
     on every item (&ldquo;How to answer&rdquo;).</li>
@@ -153,7 +163,7 @@ function refresh() {
   header();
   const e = A[check][D.items[check][pos].id] || {};
   document.querySelectorAll('.choices button').forEach(b => b.classList.toggle('on', e[b.dataset.q] === b.dataset.v));
-  if (check === 'claims' || check === 'marking') {
+  if (likeClaims(kindOf(check, D.items[check][pos]))) {
     const q2 = document.querySelector('.choices button[data-q="q2"]').closest('.q');
     q2.classList.toggle('hidden', e.q1 === 'no' || e.q1 === 'unclear');
   }
@@ -162,15 +172,17 @@ function refresh() {
 function render(scroll) {
   if (!check) return renderHome();
   header();
-  const spec = D.checks[check], items = D.items[check], it = items[pos], e = A[check][it.id] || {};
+  const items = D.items[check], it = items[pos], e = A[check][it.id] || {};
+  const spec = specOf(check, it), kind = kindOf(check, it);
   const labels = it.labels || spec.labels;
   const imgs = it.images.map((p, k) => `<figure><img src="${media('/img/', p)}" alt="${esc(labels[k] || '')}">
       <figcaption>${esc(labels[k] || '')}</figcaption></figure>`).join('');
-  const qs = check === 'law' ? it.conditions.map(([id, text], k) =>
+  const qs = kind === 'law' ? it.conditions.map(([id, text], k) =>
     `<div class="q"><b>${k + 1}. ${esc(text)}</b><div class="choices">` +
       spec.answers.map(([v, t]) => `<button data-q="${id}" data-v="${v}" class="${e[id] === v ? 'on' : ''}">${esc(t)}</button>`).join('') +
-      '</div></div>').join('') : Object.entries(spec.questions).map(([q, s]) => {
-    const skip = (check === 'claims' || check === 'marking') && q === 'q2' && (e.q1 === 'no' || e.q1 === 'unclear');
+      '</div></div>').join('') : Object.entries(spec.questions).filter(([q]) => !it.asked || it.asked.includes(q))
+    .map(([q, s]) => {
+    const skip = likeClaims(kind) && q === 'q2' && (e.q1 === 'no' || e.q1 === 'unclear');
     return `<div class="q${skip ? ' hidden' : ''}"><b>${q === 'q1' ? '1' : '2'}. ${esc(s.text)}</b><div class="choices">` +
       s.answers.map(([v, t]) => `<button data-q="${q}" data-v="${v}" class="${e[q] === v ? 'on' : ''}">${esc(t)}</button>`).join('') +
       '</div></div>';
@@ -178,12 +190,12 @@ function render(scroll) {
   const vid = it.video ? `<div class="video"><video id="vid" src="${media('/video/', it.video)}" autoplay loop muted
       playsinline controls preload="auto"></video></div>
     <div class="vctl"><button id="replay">Replay</button><button id="slow">Half speed</button>
-      <span class="help">The video repeats. ${check === 'claims' || check === 'marking' ? 'The person is in the red box.' : ''}</span></div>
+      <span class="help">The video repeats. ${likeClaims(kind) ? 'The person is in the red box.' : ''}</span></div>
     <p class="pics">The same scene as still pictures:</p>` :
     '<p class="novid">This item has no video. Please answer from the still pictures below.</p>';
   const guide = `<details class="guide"${doneCount(check) < 3 ? ' open' : ''}><summary>How to answer</summary>
     <p style="margin:8px 0 0">${esc(spec.intro)}</p><ul>${spec.guide.map(g => `<li>${esc(g)}</li>`).join('')}</ul></details>`;
-  $('#main').innerHTML = `${guide}<p class="where">Item ${pos + 1} of ${items.length} &middot; ${esc(it.city)}, ${esc(it.country)}</p>
+  $('#main').innerHTML = `${guide}<p class="where">Item ${pos + 1} of ${items.length} &middot; ${esc(it.city)}, ${esc(it.country)}${it.kind ? ' &middot; asked as in ' + esc(spec.title) : ''}</p>
     ${vid}<div class="frames">${imgs}</div>${qs}
     <div class="q"><b>Comment (optional)</b><textarea id="comment" maxlength="2000">${esc(e.comment || '')}</textarea></div>
     <div class="nav"><button id="prev">&larr; Back</button><button id="next" class="primary">Next &rarr;</button>

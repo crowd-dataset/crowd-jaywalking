@@ -33,7 +33,7 @@ UNMARKED = "#E45756"
 REJECTED = "#BAB0AC"
 SHARES = (
     ("at_zebra_or_light", "At a zebra crossing or light", MARKED),
-    ("crossings_without_zebra_or_light", "Without a marking (jaywalking)", UNMARKED),
+    ("crossings_without_zebra_or_light", "Jaywalking", UNMARKED),
     ("rejected_by_vlm", "Rejected by the VLM (not crossing)", REJECTED),
 )
 MEASURES = (
@@ -42,7 +42,7 @@ MEASURES = (
     ("with_others_pct", "with_others_low_pct", "with_others_high_pct", "Crossed with others (%)"),
     ("vehicles_mean", "vehicles_low", "vehicles_high", "Vehicles in view (mean)"),
 )
-GROUPS = (("without_marking", "Without a marking", UNMARKED), ("at_marking", "At a marking", MARKED))
+GROUPS = (("without_marking", "Jaywalking", UNMARKED), ("at_marking", "At a marking", MARKED))
 
 
 def read(path: Path) -> list[dict[str, str]]:
@@ -71,7 +71,7 @@ def plot_rates(rows: list[dict[str, str]], output: Path, html: bool) -> None:
     left.set_xticks([0, 0.1, 0.5, 1, 5, 10])
     left.set_xticklabels(["0", "0.1", "0.5", "1", "5", "10"])
     left.set_yticks(list(y), names)
-    left.set_xlabel("Crossings without a marking per hour of footage (log scale above 0.1)")
+    left.set_xlabel("Jaywalking per hour of footage (log scale above 0.1)")
     left.set_title("Jaywalking rate, with 95% interval", loc="left")
     left.grid(axis="x", alpha=0.3)
 
@@ -119,7 +119,7 @@ def plot_rates(rows: list[dict[str, str]], output: Path, html: bool) -> None:
             ), row=1, col=2)
         ticks = [0.05, 0.1, 0.2, 0.5, 1, 2, 5, 10]
         page.update_xaxes(type="log", tickvals=ticks, ticktext=[f"{t:g}" for t in ticks],
-                          title_text="Crossings without a marking per hour (log scale)", row=1, col=1)
+                          title_text="Jaywalking per hour (log scale)", row=1, col=1)
         page.update_xaxes(range=[0, 100], title_text="Share of the crossings stage 1 detected (%)", row=1, col=2)
         page.update_layout(barmode="stack", template="simple_white", height=max(520, 22 * len(rows) + 140),
                            legend=dict(orientation="h", y=-0.2, x=0.5, xanchor="center", traceorder="normal"))
@@ -151,7 +151,7 @@ def plot_movement(rows: list[dict[str, str]], output: Path, html: bool) -> None:
         axis.spines[["top", "right"]].set_visible(False)
     handles, labels = axes[0].get_legend_handles_labels()
     figure.legend(handles, labels, frameon=False, loc="outside lower center", ncol=2)
-    figure.suptitle("How people cross without a marking and at one, per country (95% intervals)")
+    figure.suptitle("How people jaywalk and how they cross at a marking, per country (95% intervals)")
     output.parent.mkdir(parents=True, exist_ok=True)
     save_matplotlib(figure, output, dpi=160)
     plt.close(figure)
@@ -179,7 +179,7 @@ def plot_movement(rows: list[dict[str, str]], output: Path, html: bool) -> None:
                 ), row=1, col=column)
         page.update_yaxes(autorange="reversed")
         page.update_layout(template="simple_white", height=max(480, 26 * len(order) + 140), scattermode="group",
-                           title="How people cross without a marking and at one, per country (95% intervals)",
+                           title="How people jaywalk and how they cross at a marking, per country (95% intervals)",
                            legend=dict(orientation="h", y=-0.15, x=0.5, xanchor="center"))
         target = output.with_suffix(".html")
         page.write_html(target, include_plotlyjs=True)

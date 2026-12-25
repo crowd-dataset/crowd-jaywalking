@@ -35,6 +35,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from country_effects import fe_sample, left_out_text  # noqa: E402
 from osm_provision_models import AUDITS, keep_multi, locality_table, mapping_population, qb, with_x  # noqa: E402
+from primary_figures import AUDIT_COLOURS, rgba  # noqa: E402
 from primary_followup import GRIDS, apply_form  # noqa: E402
 from figure_files import save_plotly  # noqa: E402
 
@@ -136,34 +137,53 @@ def figure(res: pd.DataFrame, out: Path) -> None:
     import plotly.graph_objects as go
     from plotly.subplots import make_subplots
     forms = {"A": "A: sensitivity Se (Sp 1)", "B": "B: e1 (e0 = 0)", "C": "C: constant share f",
-             "D": "D: f0 a_i / mean(a)"}
-    targets = {"within": "within countries", "within_log_population": "within, with log population",
-               "countries": "between countries", "countries_log_gdp": "between, with log GDP"}
-    colours = {"any": "#222222", "qwen": "#222222", "gemma": "#999999"}
+             "D": "D: share f0 a_i / mean(a)"}
+    targets = {"within": "within countries", "within_log_population": "within countries,<br>with log population",
+               "countries": "between countries", "countries_log_gdp": "between countries,<br>with log GDP"}
+    colours = {"any": "#222222", **AUDIT_COLOURS}
+    names = {"any": "A and C (no audit involved)", "qwen": "Qwen", "gemma": "Gemma"}
+    shown = set()
     fig = make_subplots(rows=4, cols=4, shared_xaxes="columns", vertical_spacing=0.04, horizontal_spacing=0.06,
-                        column_titles=list(forms.values()), row_titles=list(targets.values()))
+                        column_titles=list(forms.values()))
     for i, target in enumerate(targets, 1):
         for j, form in enumerate(forms, 1):
             g = res[(res.target == target) & (res.form == form)]
             g = g[(g.second == (1.0 if form == "A" else 0.0)) | g.second.isna()]
-            for audit, h in g.groupby("audit_model"):
-                h = h.sort_values("parameter")
+            groups = {audit: h.sort_values("parameter") for audit, h in g.groupby("audit_model")}
+            if form in ("A", "C"):  # no audit involved: every audit model has the same values, drawn once
+                values = [h[["parameter", "slope", "low", "high"]].to_numpy(float) for h in groups.values()]
+                if not all(np.allclose(values[0], v) for v in values):
+                    raise SystemExit(f"form {form}, {target}: the audit models differ")
+                groups = {"any": next(iter(groups.values()))}
+            for audit in [a for a in ("any", "qwen", "gemma") if a in groups]:  # Gemma dashed, on top of Qwen
+                h = groups[audit]
+                dash = "8px,5px" if audit == "gemma" else "solid"
                 c = colours[audit]
                 fig.add_trace(go.Scatter(x=np.r_[h.parameter, h.parameter[::-1]], y=np.r_[h.low, h.high[::-1]],
-                                         fill="toself", line={"width": 0}, fillcolor=c, opacity=0.15,
+                                         fill="toself", line={"width": 0},
+                                         fillcolor=rgba(c, 0.15 if audit == "any" else 0.07),
                                          showlegend=False, hoverinfo="skip"), i, j)
-                fig.add_trace(go.Scatter(x=h.parameter, y=h.slope, mode="lines", line={"color": c, "width": 1.5},
-                                         name="Qwen" if audit == "qwen" else ("Gemma" if audit == "gemma" else
-                                                                              "A and C (no audit)"),
-                                         showlegend=(i == 1 and j == 4) or (i == 1 and j == 1)), i, j)
+                if audit != "any":  # the bands of the two models nearly coincide: their edges tell them apart
+                    for edge in (h.low, h.high):
+                        fig.add_trace(go.Scatter(x=h.parameter, y=edge, mode="lines", showlegend=False,
+                                                 line={"color": c, "width": 1.5, "dash": dash},
+                                                 hoverinfo="skip"), i, j)
+                fig.add_trace(go.Scatter(x=h.parameter, y=h.slope, mode="lines",
+                                         line={"color": c, "width": 3.5, "dash": dash},
+                                         name=names[audit], legendgroup=audit, showlegend=audit not in shown), i, j)
+                shown.add(audit)
             fig.add_hline(y=0, line_dash="dot", line_color="#555555", row=i, col=j)
             if form in ("C", "D"):
                 for f in JAAD_F:
-                    fig.add_vline(x=f, line_dash="dash", line_color="#888888", line_width=1, row=i, col=j)
+                    fig.add_vline(x=f, line_dash="dash", line_color="#666666", line_width=1.2, row=i, col=j)
         fig.update_xaxes(autorange="reversed", row=i, col=1)
-    fig.update_yaxes(title_text="slope of logit u on x", col=1)
-    fig.update_layout(template="simple_white", width=1300, height=1100, font={"size": 10},
-                      legend={"orientation": "h", "y": -0.05})
+        fig.update_yaxes(title_text=f"<b>{targets[target]}</b><br>slope of logit u on x", row=i, col=1)
+    fig.update_annotations(font_size=18)
+    fig.update_xaxes(tickfont_size=15)
+    fig.update_yaxes(tickfont_size=15, title_font_size=16)
+    fig.update_layout(template="simple_white", width=1300, height=1150, font={"size": 16, "color": "#222222"},
+                      margin={"l": 110, "r": 20, "t": 50, "b": 80},
+                      legend={"orientation": "h", "y": -0.05, "x": 0.5, "xanchor": "center"})
     fig.write_html(out / "map_label_error.html", include_plotlyjs=True)
     save_plotly(fig, out / "map_label_error.png", scale=2)
 

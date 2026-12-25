@@ -111,7 +111,7 @@ def figure(slopes: pd.DataFrame, pooled: dict, re_mean: dict, out: Path) -> None
                             f"{pooled['high']:.2f}); random-effects mean {re_mean['mean']:.2f}",
                        font={"size": 10, "color": "#2a6fdb"})
     x_range = [max(-4, float(s.low.min()) - 0.1), min(3, float(s.high.max()) + 0.1)]
-    fig.update_xaxes(title_text="slope of logit unmarked share per unit of log(facility nodes per km), 5 km",
+    fig.update_xaxes(title_text="slope of logit jaywalking share per unit of log(crossing nodes per km), 5 km",
                      range=x_range)
     fig.update_yaxes(autorange="reversed", tickfont={"size": 9})
     fig.update_layout(template="simple_white", width=760, height=max(520, 15 * len(s) + 140),

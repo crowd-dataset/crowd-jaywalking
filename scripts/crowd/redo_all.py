@@ -32,7 +32,8 @@ Steps (each a script of scripts/crowd with its own command; a failed step is rec
   where         where unmarked crossings happen (sample analysis, correction, figures), under the rules'
                 sample, and that sample against the data it was drawn from
   hand_check    the hand check of the review form scored against the labels and both audit models, for the reviewers
-                of the inputs (scripts/review/hand_check.py), and the label-error forms at the error rates it measured
+                and reference rule of the inputs (scripts/review/hand_check.py; majority or adjudicated), and the
+                label-error forms at the error rates it measured
                 (with the locality multilevel model under the audit's misclassification, per audit model)
   robustness    the main estimators as counted, with the timing-affected segments left out, and final; the main
                 estimates with crossings and windows filmed while the camera car stood still left out or weighted
@@ -193,6 +194,7 @@ def plan(o: Path, i: dict, rules: Path) -> list[tuple[str, str, list]]:
                                     "--measures", i["measures"], "--osm", i["osm"]]),
         ("primary", "primary_figures", ["primary_figures.py", "--output-dir", pr, "--countries", cty,
                                         "--localities", lq]),
+        ("primary", "plot_world_map", ["plot_world_map.py", "--output-dir", pr, "--countries", cty]),
         ("primary", "primary_followup_figures", ["primary_followup_figures.py", "--output-dir", pr,
                                                  "--countries", cty, "--jaad", i["jaad"]]),
         ("spacing", "crossing_spacing", ["crossing_spacing.py", "--output-dir", sp, "--osm", i["osm"],
@@ -265,10 +267,13 @@ def hand_check(o: Path, i: dict, W: str, S: list[str], cty: str, lq: str, rel: P
     h, review = o / "hand_check", "../review/hand_check.py"
     records = sorted(str(p) for p in Path(i["hand_check_records"]).glob("install_*.csv"))
     kept = [f"{r}={p}" for r, p in i.get("hand_check_kept_answers", {}).items()]
+    rule = ["--reference-rule", i.get("hand_check_reference_rule", "majority")]
+    if "hand_check_adjudicator" in i:
+        rule += ["--adjudicator", i["hand_check_adjudicator"]]
     return [
         ("hand_check", "hand_check_scores", [
             review, "--part", "scores", "--answers", i["hand_check_answers"], "--reviewers",
-            *i["hand_check_reviewers"], *(["--kept-answers", *kept] if kept else []), "--records", *records,
+            *i["hand_check_reviewers"], *rule, *(["--kept-answers", *kept] if kept else []), "--records", *records,
             "--track-kind", Path(i["hand_check_records"]) / "claims_track_kind.csv", "--release", rel,
             "--countries", cty, "--where-claims", i["where_claims"], "--measures", i["measures"],
             "--output-dir", h]),
@@ -293,12 +298,15 @@ def absolute(value: str) -> str:
     return str(path if path.is_absolute() else ROOT / path)
 
 
+NOT_PATHS = ("hand_check_reference_rule", "hand_check_adjudicator")  # inputs that are names, not files
+
+
 def read_inputs(path: Path) -> dict:
     """The inputs with absolute paths; keys that the file leaves out come from configs/analysis_inputs.json. A list
-    (the reviewers of the hand check) is kept as it is."""
+    (the reviewers of the hand check) and the names in NOT_PATHS are kept as they are."""
     given = {**json.loads(INPUTS.read_text(encoding="utf-8")), **json.loads(path.read_text(encoding="utf-8"))}
     return {k: {n: absolute(f) for n, f in v.items()} if isinstance(v, dict) else
-            [str(x) for x in v] if isinstance(v, list) else absolute(v)
+            [str(x) for x in v] if isinstance(v, list) else str(v) if k in NOT_PATHS else absolute(v)
             for k, v in given.items() if not k.startswith("_")}
 
 

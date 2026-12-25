@@ -18,8 +18,8 @@ import pandas as pd
 import plotly.graph_objects as go
 from figure_files import save_matplotlib  # noqa: E402
 
-X = "Audited windows without a crossing facility (%)"
-Y = "Unmarked crossings per hour (log scale)"
+X = "Audited windows without crossing infrastructure (%)"
+Y = "Jaywalking per hour (log scale)"
 COLOUR = "#2a6fbb"
 FLOOR = 0.02  # rates of 0 are drawn at this value on the log axis
 
@@ -36,7 +36,7 @@ def figure(data: pd.DataFrame, label: pd.Series, title: str, note: str, output: 
     axis.scatter(x[~zero], y[~zero], s=size[~zero], color=COLOUR, alpha=0.75, edgecolor="white", linewidth=0.8,
                  zorder=3)
     axis.scatter(x[zero], y[zero], s=size[zero], facecolor="none", edgecolor=COLOUR, linewidth=1, zorder=3,
-                 label="no unmarked crossing (drawn at the bottom)")
+                 label="no jaywalking (drawn at the bottom)")
     # Label the extremes, skipping any label too close to one already placed.
     span_x, span_y = x.max() - x.min(), np.log(y.max() / y.min())
     placed: list[tuple[float, float]] = []
@@ -69,7 +69,7 @@ def figure(data: pd.DataFrame, label: pd.Series, title: str, note: str, output: 
         x=x, y=y, mode="markers", text=label, showlegend=False,
         marker={"size": np.sqrt(size) * 1.1, "color": COLOUR, "opacity": 0.75, "line": {"color": "white", "width": 1}},
         customdata=np.c_[data.unmarked, data.hours, data.windows],
-        hovertemplate="%{text}<br>%{x:.0f}% windows without a facility<br>%{y:.2f} unmarked crossings per hour"
+        hovertemplate="%{text}<br>%{x:.0f}% windows without crossing infrastructure<br>%{y:.2f} jaywalking per hour"
                       "<br>%{customdata[0]} crossings in %{customdata[1]:.1f} h, %{customdata[2]} windows"
                       "<extra></extra>"))
     page.update_layout(title=f"{title}<br><sup>{note}</sup>", template="simple_white", height=700,
@@ -89,7 +89,7 @@ def main() -> None:
     k, c = models["country"], models["city"]
 
     country = pd.read_csv(arguments.docs / "audit_by_country.csv")
-    figure(country, country.country, f"Street audit and unmarked crossings, {k['n']} countries",
+    figure(country, country.country, f"Street audit and jaywalking, {k['n']} countries",
            f"× {k['ratio_per_10_points']:.2f} per 10 points (p < 0.001); × {k['controlled_ratio_per_10_points']:.2f} "
            f"with GDP, urban share and road deaths ({k['controlled_n']} countries); Spearman ρ = {k['spearman']:.2f}",
            arguments.output_dir / "audit_country", 20 + country.hours)
@@ -97,7 +97,7 @@ def main() -> None:
     city = pd.read_csv(arguments.docs / "audit_by_city.csv")
     city = city[city.windows >= arguments.min_windows].reset_index(drop=True)
     figure(city, city.locality + " (" + city.country + ")",
-           f"Street audit and unmarked crossings, {c['n']} cities in {c['countries']} countries",
+           f"Street audit and jaywalking, {c['n']} cities in {c['countries']} countries",
            f"× {c['ratio_per_10_points']:.2f} per 10 points (GEE, cities grouped by country, p < 0.001); "
            f"Spearman ρ = {c['spearman']:.2f}; cities with ≥ {arguments.min_windows} audited windows",
            arguments.output_dir / "audit_city", 10 + 4 * city.hours)

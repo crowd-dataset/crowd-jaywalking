@@ -255,7 +255,7 @@ def figure(args) -> None:
     import plotly.graph_objects as go
     from plotly.subplots import make_subplots
     fig = make_subplots(rows=1, cols=2, horizontal_spacing=0.1, subplot_titles=(
-        "Street audit: share of windows with a crossing facility", "Unmarked share of judged crossings"))
+        "Street audit: share of windows with crossing infrastructure", "Jaywalking share of judged crossings"))
     colours = {"qwen": "#2a6fdb", "gemma": "#e07a1f"}
     for audit in AUDITS:
         ct = pd.read_csv(args.output_dir / f"D_countries_{audit}.csv")
@@ -263,13 +263,14 @@ def figure(args) -> None:
         fig.add_trace(go.Scatter(x=ct.xo, y=ct.fac, mode="markers", name=f"audit: {audit}", text=hover,
                                  marker={"color": colours[audit], "size": 7, "opacity": 0.8}), 1, 1)
         if audit == "qwen":
-            fig.add_trace(go.Scatter(x=ct.xo, y=ct.u_share, mode="markers", name="unmarked share", text=hover,
+            fig.add_trace(go.Scatter(x=ct.xo, y=ct.u_share, mode="markers", name="jaywalking share", text=hover,
                                      marker={"color": "#444444", "size": 7, "opacity": 0.8}), 1, 2)
     for col in (1, 2):
         fig.update_xaxes(title_text="log (marked + signalised crossing nodes per km of road), 5 km", row=1, col=col)
     fig.update_yaxes(title_text="share", range=[0, 1])
     fig.update_layout(template="simple_white", width=1100, height=480, legend={"orientation": "h", "y": -0.2},
-                      title="Countries: OpenStreetMap crossing provision against the audit and the unmarked share")
+                      title="Countries: crossing infrastructure in OpenStreetMap against the audit "
+                            "and the jaywalking share")
     fig.write_html(args.output_dir / "D_osm_figure.html", include_plotlyjs=True)
     save_plotly(fig, args.output_dir / "D_osm_figure.png", scale=2)
 

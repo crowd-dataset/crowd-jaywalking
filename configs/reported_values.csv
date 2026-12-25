@@ -4412,6 +4412,7 @@ Trained crossing classifier on JAAD,,,"Trained crossing classifier, JAAD test sp
 Trained crossing classifier on JAAD,,,"Trained crossing classifier, JAAD test split: false positives",0,,jaad_classifier/test_summary.json,,end_to_end_crossing_metrics.fp,x
 Trained crossing classifier on JAAD,,,"Trained crossing classifier, JAAD test split: false negatives",0,,jaad_classifier/test_summary.json,,end_to_end_crossing_metrics.fn,x
 Hand check of the labels and the audit by reviewers,,,Reviewers whose answers are used in the hand check,0,,hand_check/hand_check_values.csv,key=reviewers_used,value,x
+Hand check of the labels and the audit by reviewers,,,Reviewers whose answers are used for the law conditions,0,,hand_check/hand_check_values.csv,key=law_reviewers_used,value,x
 Hand check of the labels and the audit by reviewers,,,Unmarked-crossing claims in the hand check's sample,0,,hand_check/hand_check_values.csv,key=claims_sample,value,x
 Hand check of the labels and the audit by reviewers,,,Unmarked-crossing claims with a reference answer,0,,hand_check/hand_check_values.csv,key=claims_with_reference,value,x
 Hand check of the labels and the audit by reviewers,,,Unmarked-crossing claims confirmed by the hand check,0,,hand_check/hand_check_values.csv,key=claims_confirmed,value,x
@@ -4564,7 +4565,6 @@ Hand check of the labels and the audit by reviewers,,,Street windows the hand ch
 Hand check of the labels and the audit by reviewers,,,Street windows the hand check codes as: marked,0,,hand_check/hand_check_values.csv,key=windows_reference_marked,value,x
 Hand check of the labels and the audit by reviewers,,,Street windows the hand check codes as: signalised,0,,hand_check/hand_check_values.csv,key=windows_reference_signalised,value,x
 Hand check of the labels and the audit by reviewers,,,Street windows the hand check codes as: other,0,,hand_check/hand_check_values.csv,key=windows_reference_other,value,x
-Hand check of the labels and the audit by reviewers,,,Street windows the hand check codes as: unclear,0,,hand_check/hand_check_values.csv,key=windows_reference_unclear,value,x
 Hand check of the labels and the audit by reviewers,,,"Street windows of the hand check in the final data, coded by Qwen3.8-27B",0,,hand_check/hand_check_values.csv,key=audit_qwen_windows_coded,value,x
 Hand check of the labels and the audit by reviewers,,,Street windows of the hand check decided and coded by Qwen3.8-27B,0,,hand_check/hand_check_values.csv,key=audit_qwen_windows_decided,value,x
 Hand check of the labels and the audit by reviewers,,,Street windows of the hand check not coded in the final data by Qwen3.8-27B,0,,hand_check/hand_check_values.csv,key=audit_qwen_windows_not_in_final_data,value,x

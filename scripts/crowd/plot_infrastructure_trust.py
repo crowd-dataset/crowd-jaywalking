@@ -38,10 +38,10 @@ from scripts.crowd.plot_crossing_scatter import place_labels  # noqa: E402
 from scripts.crowd.figure_files import save_matplotlib  # noqa: E402
 
 RED, BLUE = "#C8553D", "#4C78A8"
-X_COUNT = "Crossings without a zebra crossing or traffic light (total)"
+X_COUNT = "Jaywalking (total)"
 Y_SCENES = "Street scenes where someone crossed (total)"
 X_SHARE = "Street scenes without crossing infrastructure (% of scenes where someone crossed)"
-Y_RATE = "Crossings without a zebra crossing or traffic light (per hour)"
+Y_RATE = "Jaywalking (per hour)"
 
 
 def p_text(value: float) -> str:
@@ -55,7 +55,7 @@ def countries(d: pd.DataFrame, exclude: list[str]) -> str:
 def with_without(data: pd.DataFrame, exclude: list[str], output: Path, label_min: int) -> None:
     d = data[~data.country.isin(exclude)].reset_index(drop=True)
     x = d.unmarked.to_numpy(float)
-    title = f"Unmarked crossings against scenes with and without crossing infrastructure ({countries(d, exclude)})"
+    title = f"Jaywalking against scenes with and without crossing infrastructure ({countries(d, exclude)})"
     figure, axis = plt.subplots(figsize=(11, 8), constrained_layout=True)
     for xi, a, b in zip(x, d.without, d.with_):
         axis.plot([xi, xi], [a, b], color="0.85", lw=0.8, zorder=1)
@@ -81,8 +81,8 @@ def with_without(data: pd.DataFrame, exclude: list[str], output: Path, label_min
     named = d[d.unmarked >= label_min]
     place_labels(figure, axis, list(named.country), list(named.unmarked), list(named.with_),
                  list(x) * 2, list(d.with_) + list(d.without), fontsize=8)
-    axis.text(0.01, 0.99, f"Countries with at least {label_min} unmarked crossings are named; the interactive "
-              "version names all", transform=axis.transAxes, va="top", fontsize=8, color="0.35")
+    axis.text(0.01, 0.99, f"Countries with {label_min}+ cases of jaywalking are named",
+              transform=axis.transAxes, va="top", fontsize=8, color="0.35")
     axis.grid(alpha=0.3, zorder=0)
     axis.spines[["top", "right"]].set_visible(False)
     save_matplotlib(figure, output.with_suffix(".png"), dpi=170)
@@ -98,7 +98,7 @@ def with_without(data: pd.DataFrame, exclude: list[str], output: Path, label_min
     for column, colour, label, r, rho in found:
         page.add_trace(go.Scatter(x=x, y=d[column], text=d.country, mode="markers", name=f"{label}: r = {r:.2f}, "
                                   f"ρ = {rho:.2f}", marker={"size": 10, "color": colour},
-                                  hovertemplate="%{text}<br>unmarked crossings %{x}<br>" + label.lower()
+                                  hovertemplate="%{text}<br>cases of jaywalking %{x}<br>" + label.lower()
                                   + " %{y}<extra></extra>"))
     page.update_layout(title=title, template="simple_white", height=700, xaxis_title=X_COUNT, yaxis_title=Y_SCENES,
                        legend={"x": 0.99, "y": 0.99, "xanchor": "right"})
@@ -117,7 +117,7 @@ def trust_figure(data: pd.DataFrame, exclude: list[str], output: Path, no_trust:
     d = data[~data.country.isin(exclude) & data.trust.notna()].reset_index(drop=True)
     cut = d.trust.median()
     test = negative_binomial(d)
-    title = f"Missing infrastructure, societal trust and unmarked crossings ({countries(d, exclude)})"
+    title = f"Missing infrastructure, societal trust and jaywalking ({countries(d, exclude)})"
     figure, axis = plt.subplots(figsize=(11, 8), constrained_layout=True)
     groups = []
     for low, colour, label in ((True, RED, f"Lower trust (< {cut:.0f}% trust most people)"),
@@ -162,7 +162,7 @@ def trust_figure(data: pd.DataFrame, exclude: list[str], output: Path, no_trust:
                                   customdata=np.c_[g.trust, g.unmarked, g.hours],
                                   marker={"size": 7 + g.trust / 5, "color": colour},
                                   hovertemplate="%{text}<br>scenes without infrastructure %{x:.1f}%<br>"
-                                  "unmarked crossings %{y:.2f}/h (%{customdata[1]} in %{customdata[2]:.0f} h)"
+                                  "jaywalking %{y:.2f}/h (%{customdata[1]} in %{customdata[2]:.0f} h)"
                                   "<br>trust %{customdata[0]:.0f}%<extra></extra>"))
     page.update_layout(title=title, template="simple_white", height=700, xaxis_title=X_SHARE, yaxis_title=Y_RATE,
                        legend={"x": 0.01, "y": 0.99},

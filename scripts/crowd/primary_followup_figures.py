@@ -120,14 +120,14 @@ def jaad_marks(path: Path) -> dict:
                    wilson(0, in_view_c))]}
 
 
-FORMS = {"A": ("A: constant sensitivity Se\n(specificity 1)", "Se, share of unmarked crossings labelled unmarked"),
+FORMS = {"A": ("A: constant sensitivity Se\n(specificity 1)", "Se, share of jaywalking\nlabelled jaywalking"),
          "B": ("B: mechanism, e1 (no JAAD estimate)\nsolid e0 = 0, dashed e0 = 0.05", "e1"),
-         "C": ("C: constant predictive value f", "f, share of 'at a marking' labels wrong"),
+         "C": ("C: constant predictive value f", "f, share of 'at a marking'\nlabels wrong"),
          "D": ("D: adverse, f0 (band: JAAD upper\nlimit where a marking is in view)", "f0")}
-ROWS = (("country_controls", "beta", "β, countries with controls"),
-        ("within", "beta", "β, localities within country"),
-        ("country_controls", "pp", "points per 10 points, countries"),
-        ("within", "pp", "points per 10 points, within"))
+ROWS = (("country_controls", "beta", "β, countries\nwith controls"),
+        ("within", "beta", "β, localities\nwithin country"),
+        ("country_controls", "pp", "points per 10 points,\ncountries with controls"),
+        ("within", "pp", "points per 10 points,\nlocalities within country"))
 
 
 def label_error_forms(grid: pd.DataFrame, marks: dict, out: Path) -> None:
@@ -139,14 +139,14 @@ def label_error_forms(grid: pd.DataFrame, marks: dict, out: Path) -> None:
         seconds = {"A": [1.0], "B": [0.0, 0.05]}.get(form, [np.nan])
         for r, (target, est, ylabel) in enumerate(ROWS):
             ax = axes[r, c]
-            for audit, col in (("qwen", "#000000"), ("gemma", "#888888")):
+            for audit, col in pf.AUDIT_COLOURS.items():
                 for second, ls in zip(seconds, ("-", "--")):
                     g = grid[(grid.audit_model == audit) & (grid.form == form) & (grid.target == target)]
                     g = g[g.second.isna()] if np.isnan(second) else g[np.isclose(g.second, second)]
                     g = g.sort_values("parameter")
                     lab = audit.capitalize() if ls == "-" else None
-                    ax.plot(g.parameter, g[est], color=col, ls=ls, lw=0.9, label=lab)
-                    ax.fill_between(g.parameter, g[est + "_low"], g[est + "_high"], color=col, alpha=0.12, lw=0)
+                    ax.plot(g.parameter, g[est], color=col, ls=ls, lw=1.1, label=lab)
+                    ax.fill_between(g.parameter, g[est + "_low"], g[est + "_high"], color=col, alpha=0.16, lw=0)
                     fh.add_trace(go.Scatter(x=g.parameter, y=g[est], mode="lines",
                                             name=f"{audit} {form} {second}", showlegend=False,
                                             line=dict(color=col, dash="solid" if ls == "-" else "dash")),
@@ -154,7 +154,7 @@ def label_error_forms(grid: pd.DataFrame, marks: dict, out: Path) -> None:
                     fh.add_trace(go.Scatter(x=np.r_[g.parameter, g.parameter[::-1]],
                                             y=np.r_[g[est + "_high"], g[est + "_low"][::-1]], fill="toself",
                                             line=dict(width=0), showlegend=False, hoverinfo="skip",
-                                            fillcolor="rgba(120,120,120,0.15)"), row=r + 1, col=c + 1)
+                                            fillcolor=pf.rgba(col, 0.16)), row=r + 1, col=c + 1)
             ax.axhline(0, color="#555555", lw=0.6, ls=":")
             if est == "beta":
                 ax.axhline(1, color="#555555", lw=0.6, ls=":")
@@ -164,7 +164,7 @@ def label_error_forms(grid: pd.DataFrame, marks: dict, out: Path) -> None:
                     ax.text(0.98, 0.02, "β = 0", transform=ax.get_yaxis_transform(), fontsize=7, ha="right",
                             va="bottom", color="#555555")
             for k, (lab, value, ci) in enumerate(marks.get(form, [])):
-                ax.axvspan(ci[0], ci[1], color="#cccccc", alpha=0.35 if k == 0 else 0.2, lw=0, zorder=0)
+                ax.axvspan(ci[0], ci[1], color="#bbbbbb", alpha=0.35 if k == 0 else 0.2, lw=0, zorder=0)
                 ax.axvline(value, color="#000000", lw=0.6, ls="-." if k == 0 else (0, (1, 1)))
             if r == 0:
                 ax.set_title(FORMS[form][0], loc="left", fontsize=7)

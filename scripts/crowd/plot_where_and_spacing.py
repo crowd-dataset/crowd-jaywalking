@@ -57,9 +57,9 @@ def not_on_road(out: Path, where: Path = RES / "where") -> None:
                               "<br>%{customdata} sampled<extra></extra>",
                 marker=dict(size=np.sqrt(g.n) * 2, color=COLOURS[group], opacity=0.8)), row=1, col=k + 1)
         ax.set_title(title, loc="left")
-        ax.set_xlabel("Audited street windows with a crossing facility (%)")
-        html.update_xaxes(title_text="Audited street windows with a crossing facility (%)", row=1, col=k + 1)
-    axes[0].set_ylabel("Sampled unmarked crossings coded not on a road (%)")
+        ax.set_xlabel("Audited street windows with crossing infrastructure (%)")
+        html.update_xaxes(title_text="Audited street windows with crossing infrastructure (%)", row=1, col=k + 1)
+    axes[0].set_ylabel("Sampled jaywalking coded not on a road (%)")
     html.update_yaxes(title_text="Coded not on a road (%)", row=1, col=1)
     legend = axes[0].legend(frameon=False, loc="upper left")
     for handle in legend.legend_handles:
@@ -100,12 +100,12 @@ def spacing(out: Path, osm_path: Path = RES / "map/D_osm_locality_measures.csv",
     ax.set_xlim(50, 4e6)
     ax.set_ylim(-0.02, 1.02)
     ax.set_xlabel("Road length per marked or signalised crossing node within 5 km (m), log scale")
-    ax.set_ylabel("Unmarked share of judged crossings")
+    ax.set_ylabel("Jaywalking share of judged crossings")
     legend = ax.legend(frameon=False, loc="upper left", fontsize=6)
     for handle in legend.legend_handles[:-1]:
         handle.set_sizes([14])
     html.update_xaxes(type="log", title_text="Road length per formal crossing node within 5 km (m)")
-    html.update_yaxes(title_text="Unmarked share of judged crossings")
+    html.update_yaxes(title_text="Jaywalking share of judged crossings")
     pf.save(fig, html, out, "spacing_linear")
 
 

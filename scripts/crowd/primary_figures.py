@@ -41,6 +41,22 @@ from figure_files import save_matplotlib  # noqa: E402
 
 CONTINENTS = ["Africa", "Asia", "Europe", "North America", "Oceania", "South America"]
 COLOURS = dict(zip(CONTINENTS, ["#E69F00", "#56B4E9", "#009E73", "#0072B2", "#CC79A7", "#D55E00"]))  # Okabe-Ito
+AUDIT_COLOURS = {"qwen": "#0072B2", "gemma": "#D55E00"}  # Okabe-Ito blue and vermillion
+MEASURE_GROUPS = {  # group: colour, {measure in the models table: name on the figure}, in the order of the figure
+    "National culture": ("#7B4EA3", {
+        "Trust (WVS)": "Societal trust", "Rule violations (PRV)": "Rule violations",
+        "Cultural tightness": "Cultural tightness", "Metanorm: confront violators": "Confronting violators",
+        "Moral Machine: spare the lawful": "Sparing the lawful", "Individualism (Hofstede)": "Individualism",
+        "Uncertainty avoidance (Hofstede)": "Uncertainty avoidance"}),
+    "Institutions": ("#0F8A6D", {
+        "Rule of law (WGI)": "Rule of law", "Control of corruption (WGI)": "Control of corruption",
+        "Government effectiveness (WGI)": "Government effectiveness"}),
+    "Enforcement and law": ("#C2452D", {
+        "WHO enforcement, mean of 4 laws": "Traffic-law enforcement", "WHO speed enforcement": "Speed enforcement",
+        "Statutory offence (compilation)": "Jaywalking an offence",
+        "Enforcement strict/moderate (compilation)": "Jaywalking law enforced"}),
+    "Traffic": ("#A87400", {
+        "Motorisation (log vehicles/1000)": "Motorisation", "Share of 2-3 wheelers": "Two- and three-wheelers"})}
 NAMES = {"qwen": "Qwen3.8-27B audit", "gemma": "Gemma 4 31B audit"}
 POOREST = ["Algeria", "Bangladesh", "Egypt", "Gambia", "Jordan", "Nigeria", "Pakistan", "Syria", "Uganda"]
 ANCHORS = ["Japan", "Germany", "United States", "India", "Brazil", "Taiwan"]
@@ -67,6 +83,11 @@ def save(fig, fig_html, out: Path, name: str) -> None:
     plt.close(fig)
     fig_html.update_layout(font=FONT, template="simple_white")
     fig_html.write_html(out / f"{name}.html", include_plotlyjs=True)
+
+
+def rgba(colour: str, alpha: float) -> str:
+    """A hex colour as the rgba() text Plotly takes for fills."""
+    return "rgba({},{},{},{})".format(*(int(colour[i:i + 2], 16) for i in (1, 3, 5)), alpha)
 
 
 def legend_continents(ax) -> None:
@@ -142,12 +163,13 @@ def share_against_streets(tables: dict, models: pd.DataFrame, out: Path, placer=
         ax.set_yticks(TICKS)
         ax.set_yticklabels([str(v) for v in TICKS])
         ax.minorticks_off()
-        ax.set_xlabel("s, audited share of windows without a crossing facility (logit scale)")
-        ax.set_ylabel("u, unmarked share of judged crossings (logit scale)")
+        ax.set_xlabel("s, audited share of windows without crossing infrastructure (logit scale)")
+        ax.set_ylabel("u, jaywalking share of judged crossings (logit scale)")
         ax.set_title(NAMES[audit], loc="left")
-        fh.update_xaxes(title_text="s, share of windows without a facility", tickvals=lg([0.2, 0.5, 0.8, 0.95]),
+        fh.update_xaxes(title_text="s, share of windows without crossing infrastructure",
+                        tickvals=lg([0.2, 0.5, 0.8, 0.95]),
                         ticktext=["0.2", "0.5", "0.8", "0.95"], range=[lg(0.15), lg(0.995)], row=1, col=i + 1)
-        fh.update_yaxes(title_text="u, unmarked share of judged crossings", tickvals=lg(TICKS),
+        fh.update_yaxes(title_text="u, jaywalking share of judged crossings", tickvals=lg(TICKS),
                         ticktext=[str(v) for v in TICKS], range=[lg(0.001), lg(0.97)], row=1, col=i + 1)
     fig.legend(*axes[0].get_legend_handles_labels(), loc="outside lower center", ncol=6, frameon=False)
     fh.update_layout(width=1300, height=650, legend_title_text="Continent")
@@ -172,10 +194,11 @@ def shares_by_country(tables: dict, out: Path) -> None:
         ax.hlines(y, st_lo, st_hi, color="#555555", lw=0.6, zorder=2)
         ax.hlines(y, cr_lo, cr_hi, color=cross_colour, lw=0.6, zorder=2)
         ax.scatter(street, y, s=12, facecolor="white", edgecolor=street_colour, lw=0.9, zorder=3,
-                   label="Street windows with a crossing facility in view")
-        ax.scatter(cross, y, s=12, color=cross_colour, zorder=3, label="Judged crossings made at a crossing facility")
-        series = ((street, st_lo, st_hi, street_colour, "street windows with a facility", "circle-open"),
-                  (cross, cr_lo, cr_hi, cross_colour, "crossings at a facility", "circle"))
+                   label="Street windows with crossing infrastructure in view")
+        ax.scatter(cross, y, s=12, color=cross_colour, zorder=3,
+                   label="Judged crossings made at crossing infrastructure")
+        series = ((street, st_lo, st_hi, street_colour, "street windows with crossing infrastructure", "circle-open"),
+                  (cross, cr_lo, cr_hi, cross_colour, "crossings at crossing infrastructure", "circle"))
         for x, lo, hi, colour, name, sym in series:
             fh.add_trace(go.Scatter(x=x, y=t.country, mode="markers", name=name, legendgroup=name, showlegend=i == 0,
                                     marker=dict(color=colour, size=7, symbol=sym),
@@ -239,7 +262,7 @@ def choice_by_country(tables: dict, models: pd.DataFrame, out: Path) -> None:
         ax.set_xticks([1, 3, 10, 30, 100, 300, 1000])
         ax.set_xticklabels(["1", "3", "10", "30", "100", "300", "1000"])
         ax.minorticks_off()
-        ax.set_xlabel("ψ, odds of crossing at a facility /\nodds of a facility in view (log scale)")
+        ax.set_xlabel("ψ, odds of crossing at infrastructure /\nodds of infrastructure in view (log scale)")
         ax.set_title(NAMES[audit] + (" (order of the Qwen panel)" if i else ""), loc="left")
         fh.update_xaxes(type="log", title_text="psi (log scale)", row=1, col=i + 1)
         fh.update_yaxes(categoryorder="array", categoryarray=order, tickfont=dict(size=9), row=1, col=i + 1)
@@ -314,49 +337,67 @@ def norms(models: pd.DataFrame, out: Path) -> None:
     n = models[models.analysis == "norms_odds_ratio_per_sd"].copy()
     n["label"] = n.specification.str.split("; ").str[0]
     n["main"] = n.specification.str.contains("road deaths")
-    labels = list(dict.fromkeys(n.label))
-    fig, axes = plt.subplots(1, 2, figsize=(180 * MM, 105 * MM), sharey=True)
-    fig.subplots_adjust(left=0.37, right=0.98, wspace=0.08, top=0.93, bottom=0.25)
-    fh = make_subplots(rows=1, cols=2, subplot_titles=[NAMES[a] for a in AUDITS], horizontal_spacing=0.25)
+    rows, heads, y = [], [], 0.0  # (measure, name, colour, y) and (group, colour, y), from the top down
+    for group, (colour, measures) in MEASURE_GROUPS.items():
+        heads.append((group, colour, y))
+        for label, name in measures.items():
+            y -= 1
+            rows.append((label, name, colour, y))
+        y -= 1.25
+    labels, names, colours, ys = (list(v) for v in zip(*rows))
+    missing = set(n.label) ^ set(labels)
+    if missing:
+        raise SystemExit(f"measures without a group, or groups without a measure: {sorted(missing)}")
+    ys = np.array(ys)
+    fig, axes = plt.subplots(1, 2, figsize=(180 * MM, 112 * MM), sharey=True)
+    fig.subplots_adjust(left=0.27, right=0.98, wspace=0.06, top=0.95, bottom=0.2)
+    fh = make_subplots(rows=1, cols=2, subplot_titles=[NAMES[a] for a in AUDITS], horizontal_spacing=0.2)
     for i, (audit, ax) in enumerate(zip(AUDITS, axes)):
-        ax.axvspan(0.8, 1.25, color="#e5e5e5", lw=0, zorder=0)
-        ax.axvline(1, color="#555555", lw=0.7, ls="--")
-        ax.text(0.81, len(labels) - 0.2, "equivalence\nbounds 0.8-1.25", fontsize=7, va="bottom", color="#444444")
-        fh.add_vrect(x0=0.8, x1=1.25, fillcolor="#e5e5e5", line_width=0, layer="below", row=1, col=i + 1)
-        for main, off, face, nm in ((True, -0.17, "#000000", "with logit s, log GDP, urban share, road deaths"),
-                                    (False, 0.17, "white", "with logit s only")):
+        ax.axvspan(0.8, 1.25, color="#ececec", lw=0, zorder=0)
+        ax.axvline(1, color="#555555", lw=0.7, ls="--", zorder=1)
+        fh.add_vrect(x0=0.8, x1=1.25, fillcolor="#ececec", line_width=0, layer="below", row=1, col=i + 1)
+        for main, off, nm in ((True, -0.17, "with logit s, log GDP, urban share, road deaths"),
+                              (False, 0.17, "with logit s only")):
             s = n[(n.audit_model == audit) & (n.main == main)].set_index("label").loc[labels]
-            y = np.arange(len(labels))[::-1] + off
-            ax.hlines(y, s.low, s.high, color="#000000", lw=0.6)
-            ax.hlines(y, s.ci90_low, s.ci90_high, color="#000000", lw=1.8)
-            ax.scatter(s.estimate, y, s=14, facecolor=face, edgecolor="#000000", lw=0.7, zorder=3,
-                       label=nm if i == 0 else None)
-            fh.add_trace(go.Scatter(x=s.estimate, y=[f"{lab} (n {int(k)})" for lab, k in zip(labels, s.n)],
+            face = colours if main else "white"
+            ax.hlines(ys + off, s.low, s.high, color=colours, lw=0.7, zorder=2)
+            ax.hlines(ys + off, s.ci90_low, s.ci90_high, color=colours, lw=2, zorder=2)
+            ax.scatter(s.estimate, ys + off, s=16, facecolor=face, edgecolor=colours, lw=0.9, zorder=3)
+            fh.add_trace(go.Scatter(x=s.estimate, y=[f"{lab} (n {int(k)})" for lab, k in zip(names, s.n)],
                                     mode="markers", name=nm, legendgroup=nm, showlegend=i == 0,
-                                    marker=dict(color=face, line=dict(color="black", width=1), size=8),
+                                    marker=dict(color=face, line=dict(color=colours, width=1.5), size=9),
                                     error_x=dict(type="data", symmetric=False, array=s.high - s.estimate,
-                                                 arrayminus=s.estimate - s.low, thickness=1, width=0),
+                                                 arrayminus=s.estimate - s.low, thickness=1, width=0,
+                                                 color="#999999"),
                                     customdata=np.c_[s.p, s.p_bh],
                                     hovertemplate="%{y}: %{x:.2f}<br>P %{customdata[0]:.3f}, BH "
                                                   "%{customdata[1]:.3f}<extra></extra>"), row=1, col=i + 1)
         nn = n[(n.audit_model == audit) & n.main].set_index("label").loc[labels].n
-        ax.set_yticks(np.arange(len(labels))[::-1])
+        ax.set_yticks(ys)
+        ax.tick_params(axis="y", length=0)
         if i == 0:
-            ax.set_yticklabels([f"{lab} (n {int(k)})" for lab, k in zip(labels, nn)])
+            ax.set_yticklabels([f"{lab} (n {int(k)})" for lab, k in zip(names, nn)])
+            for group, colour, at in heads:
+                ax.text(-0.02, at, group, transform=ax.get_yaxis_transform(), ha="right", va="center",
+                        color=colour, fontweight="bold")
         else:
             ax.tick_params(labelleft=False)
         ax.set_xscale("log")
-        ax.set_xticks([0.5, 0.8, 1.25, 2])
-        ax.set_xticklabels(["0.5", "0.8", "1.25", "2"])
+        ax.set_xticks([0.5, 0.8, 1, 1.25, 2])
+        ax.set_xticklabels(["0.5", "0.8", "1", "1.25", "2"])
         ax.minorticks_off()
         ax.set_xlim(0.45, 2.2)
-        ax.set_ylim(-0.7, len(labels) + 0.8)
-        ax.set_xlabel("odds ratio of an unmarked\ncrossing per SD of the measure")
+        ax.set_ylim(ys.min() - 0.7, 0.6)
+        ax.set_xlabel("odds ratio of jaywalking\nper SD of the measure")
         ax.set_title(NAMES[audit], loc="left")
         fh.update_xaxes(type="log", title_text="odds ratio per SD", row=1, col=i + 1)
-    fig.legend(*axes[0].get_legend_handles_labels(), loc="lower center", bbox_to_anchor=(0.6, 0.0),
+        fh.update_yaxes(autorange="reversed", row=1, col=i + 1)
+    marks = [plt.Line2D([], [], ls="", marker="o", ms=4, mfc=f, mec="#444444", mew=0.9, label=t)
+             for f, t in (("#444444", "with logit s, log GDP, urban share, road deaths"),
+                          ("white", "with logit s only"))]
+    fig.legend(handles=marks, loc="lower center", bbox_to_anchor=(0.6, 0.0),
                frameon=False, ncol=2, title="thin line 95% interval, thick line 90% interval", title_fontsize=7)
-    fh.update_layout(width=1400, height=700)
+    fh.update_layout(width=1400, height=760)
     save(fig, fh, out, "norms_institutions_law")
 
 
@@ -372,8 +413,10 @@ def label_error(models: pd.DataFrame, out: Path) -> None:
     fh = make_subplots(rows=len(targets), cols=2, horizontal_spacing=0.1, vertical_spacing=0.08,
                        subplot_titles=[f"{titles.get(t, 'Localities, within country')}: {k}" for t in targets
                                        for k in ("beta", "percentage points per 10 points")])
-    styles = {("qwen", "uniform"): ("#000000", "-"), ("qwen", "proportional to facility share"): ("#000000", "--"),
-              ("gemma", "uniform"): ("#888888", "-"), ("gemma", "proportional to facility share"): ("#888888", "--")}
+    styles = {("qwen", "uniform"): (AUDIT_COLOURS["qwen"], "-"),
+              ("qwen", "proportional to facility share"): (AUDIT_COLOURS["qwen"], "--"),
+              ("gemma", "uniform"): (AUDIT_COLOURS["gemma"], "-"),
+              ("gemma", "proportional to facility share"): (AUDIT_COLOURS["gemma"], "--")}
     for r, target in enumerate(targets):
         for c, analysis in enumerate(("label_error_slope", "label_error_pp_linear")):
             ax = axes[r, c]
@@ -396,7 +439,7 @@ def label_error(models: pd.DataFrame, out: Path) -> None:
                 fh.add_hline(y=1, line_dash="dot", line_color="#555555", row=r + 1, col=c + 1)
                 ax.text(0.201, 1.02, "β = 1: constant preference", fontsize=7, color="#555555", ha="right",
                         va="bottom")
-                ax.text(0.201, 0.02, "β = 0: unrelated to provision", fontsize=7, color="#555555", ha="right",
+                ax.text(0.201, 0.02, "β = 0: unrelated to infrastructure", fontsize=7, color="#555555", ha="right",
                         va="bottom")
                 ax.set_ylabel("β, logit u on logit s")
             else:

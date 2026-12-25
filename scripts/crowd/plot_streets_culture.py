@@ -75,7 +75,7 @@ def main() -> None:
     right.set_yticks([0.1, 0.25, 0.5, 1, 2, 4])
     right.set_yticklabels(["0.1", "0.25", "0.5", "1", "2", "4"])
     right.set_xlabel("Most people can be trusted (%)")
-    right.set_ylabel("Unmarked crossings / predicted from the streets")
+    right.set_ylabel("Jaywalking / predicted from the streets")
     right.set_title("(b) Above or below what the streets predict", loc="left", fontsize=11)
     right.legend(frameon=False, fontsize=8.5, loc="lower right")
     right.grid(axis="y", color="0.92", lw=0.6)
@@ -99,7 +99,7 @@ def main() -> None:
     page.update_xaxes(title_text=f"Share of the explained variance (%; all five explain {100 * total:.0f}%)",
                       row=1, col=1)
     page.update_xaxes(title_text="Most people can be trusted (%)", row=1, col=2)
-    page.update_yaxes(type="log", title_text="Unmarked crossings / predicted from the streets", row=1, col=2)
+    page.update_yaxes(type="log", title_text="Jaywalking / predicted from the streets", row=1, col=2)
     page.update_layout(template="simple_white", height=520, width=1250, legend={"x": 0.75, "y": 0.05},
                        title="Streets and wealth, not trust or the law")
     page.write_html(out.with_suffix(".html"), include_plotlyjs=True)

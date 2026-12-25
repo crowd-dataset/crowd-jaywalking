@@ -34,8 +34,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from scripts.crowd.plot_crossing_scatter import COLOUR, place_labels  # noqa: E402
 from scripts.crowd.figure_files import save_matplotlib  # noqa: E402
 
-TITLE = "Scenes without crossing infrastructure against unmarked crossings, by country"
-X_TITLE = "Crossings without a zebra crossing or traffic light (total)"
+TITLE = "Scenes without crossing infrastructure against jaywalking, by country"
+X_TITLE = "Jaywalking (total)"
 Y_TITLE = "Street scenes with no crossing infrastructure (total)"
 
 
@@ -95,7 +95,7 @@ def main() -> None:
             x=x, y=y, text=[c if i in shown else "" for i, c in enumerate(names)], hovertext=names, customdata=judged,
             mode="markers+text", textposition=positions,
             marker={"size": 12, "color": COLOUR}, showlegend=False,
-            hovertemplate="%{hovertext}<br>unmarked crossings %{x}<br>scenes without infrastructure %{y} "
+            hovertemplate="%{hovertext}<br>cases of jaywalking %{x}<br>scenes without infrastructure %{y} "
                           "of %{customdata} judged<extra></extra>",
         ))
         page.update_layout(title=TITLE, xaxis_title=X_TITLE, yaxis_title=Y_TITLE, template="simple_white", height=620,

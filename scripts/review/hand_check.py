@@ -498,8 +498,10 @@ def scores(args) -> None:
     values["law_conditions_with_reference"] = {"value": len(law_ref)}
     values["law_agreement"] = rate(sum(a == b for a, b in pairs), len(pairs))
     values["law_kappa"] = kappa_interval(pairs, rng)
+    # the model decided, the hand check has no yes or no (an unclear answer; under the adjudicated rule such a
+    # condition has no reference at all, so conditions without one count too)
     values["law_model_decided_reference_unclear"] = {"value": sum(
-        1 for k, v in law_ref.items() if model.get(k) in ("yes", "no") and v not in ("yes", "no"))}
+        1 for k, v in model.items() if v in ("yes", "no") and law_ref.get(k, "") not in ("yes", "no"))}
     values["law_model_undecided"] = {"value": sum(1 for v in model.values() if v not in ("yes", "no"))}
     report["law_per_reviewer"] = score_law(law_model, rows["law"])
 
